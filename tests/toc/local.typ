@@ -2,9 +2,9 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
-#set heading(numbering: "1.")
 #heading(level: 1)[A] #label("org0000006")
 #heading(level: 2)[A1] #label("org0000003")
 #heading(level: 3)[A11] #label("org0000000")

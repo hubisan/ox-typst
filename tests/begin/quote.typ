@@ -2,10 +2,10 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
-#set heading(numbering: "1.")
 #heading(level: 1)[Quote] #label("org0000008")
 #heading(level: 2)[With Attribution] #label("org0000001")
 #figure([#quote(block: true, attribution: "Albert Einstein")[Everything should be made as simple as possible,

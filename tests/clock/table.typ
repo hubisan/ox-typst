@@ -2,10 +2,10 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
-#set heading(numbering: "1.")
 #heading(level: 1)[Clocktable] #label("org0000010")
 #figure([#table(columns: 4, [Headline],[Time],[],[],
 [#text(weight: "bold", [Total time])],[#text(weight: "bold", [3:54])],[],[],

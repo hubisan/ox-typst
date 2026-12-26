@@ -2,10 +2,10 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
-#set heading(numbering: "1.")
 #heading(level: 1)[Radio Target] #label("org0000000")
 Go to #link(label("org0000000"))[Radio Target] for more information.
 #heading(level: 1)[#underline[Radio Targets]] #label("org0000004")

@@ -2,10 +2,10 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./" --input file-0=/black.png
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
-#set heading(numbering: "1.")
 #heading(level: 1)[Figure] #label("org0000002")
 Now lets insert a black rectangle.
 
