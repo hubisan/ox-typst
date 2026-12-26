@@ -113,6 +113,64 @@ it in Org.
   (setq org-export-allow-bind-keywords t)
 #+END_SRC
 
+* Attributes
+
+Some elements pass the attributes of =ATTR_TYPST= to the Typst function. The
+meaning of the attributes can be found in the Typst documentation. The values
+are Typst code, only the values of =alt=, =fit=, =scaling= and =numbering= are
+converted to a string. Use =t= and =nil= for =true= and =false=.
+
+| Org Element             | Typst Element | Attributes                                                                                          |
+|-------------------------+---------------+-----------------------------------------------------------------------------------------------------|
+| Image                   | image         | width, height, alt, fit, scaling                                                                    |
+| Table                   | table         | columns, align, rows, stroke, fill, inset, gutter, column-gutter, row-gutter                        |
+| Unordered list          | list          | tight, marker, indent, body-indent, spacing                                                         |
+| Ordered list            | enum          | tight, numbering, start, full, reversed, indent, body-indent, spacing, number-align                 |
+| Description list        | terms         | tight, separator, indent, hanging-indent, spacing                                                   |
+| Special block           | block         | width, height, breakable, fill, stroke, radius, inset, outset, spacing, above, below, clip, sticky  |
+| Source block            | raw           | tab-size, theme, syntaxes, engrave                                                                  |
+| Everything in a figure  | figure        | outlined, placement, scope, gap                                                                     |
+
+#+BEGIN_SRC org
+,#+ATTR_TYPST: :width 50% :outlined nil
+,#+CAPTION: An image
+[[file:image.png]]
+
+,#+ATTR_TYPST: :columns (1fr, auto) :stroke none
+| Name | Value |
+|------+-------|
+| a    |   1.5 |
+#+END_SRC
+
+An image inside a text is exported without a figure, unless the paragraph has a
+caption or a name.
+
+* Special Blocks
+
+A special block like =#+begin_warning= is exported as =#block[...]=. To use a
+Typst function instead, map the type of the block to the function. The function
+has to be defined or imported in the document.
+
+#+BEGIN_SRC elisp
+  (setq org-typst-special-block-functions '(("warning" . "caution")))
+#+END_SRC
+
+The attribute =function= sets the function for a single block and =arguments=
+its arguments.
+
+#+BEGIN_SRC org
+,#+ATTR_TYPST: :function caution :arguments title: [Attention]
+,#+BEGIN_warning
+This is important.
+,#+END_warning
+#+END_SRC
+
+* Headlines
+
+Todo keywords, priorities and tags are exported according to the Org options
+=todo=, =pri= and =tags=, for example =#+OPTIONS: todo:nil tags:nil=. Customize
+=org-typst-format-headline-function= to change how they look like.
+
 * Examples
 
 Take a look at =test/test.org= to get an idea how to use the different

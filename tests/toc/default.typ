@@ -8,7 +8,8 @@ exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 #outline(title: none)
 #heading(level: 1)[A] #label("org0000007")
 #heading(level: 2)[A1] #label("org0000004")
-#figure([#table(columns: 3, [Name],[Phone],[Age],
+#figure([#table(columns: 3, align: (left, right, right, ), table.header([Name],[Phone],[Age],),
+table.hline(),
 [Peter],[1234],[17],
 [Anna],[4321],[25],
 )], caption: [This is an example table.]) #label("org0000000")

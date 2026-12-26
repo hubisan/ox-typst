@@ -106,7 +106,36 @@ The default function simply returns the value of CONTENTS."
   :type 'function
   :group 'org-export-typst)
 
-(defcustom org-typst-format-inlinetask-function (lambda (_ contents) contents)
+(defcustom org-typst-format-headline-function
+  #'org-typst-format-headline-default
+  "Function called to format the text of a headline in Typst code.
+
+The function must accept six parameters:
+  TODO      the todo keyword (string or nil)
+  TODO-TYPE the todo type (symbol: `todo', `done', nil)
+  PRIORITY  the priority of the headline (integer or nil)
+  TITLE     the title of the headline (string)
+  TAGS      the tags (list of strings or nil)
+  INFO      the export options (plist)
+
+The strings are valid Typst code.  The function should return the content of the
+heading."
+  :type 'function
+  :group 'org-export-typst)
+
+(defcustom org-typst-special-block-functions nil
+  "Maps the type of a special block to the name of a Typst function.
+
+For example, with (\"warning\" . \"caution\") the block #+begin_warning is
+exported as #caution[...].  The function has to be defined or imported in the
+document.  The attribute `:function' overrides the function for a single block.
+Blocks without a function are exported as #block[...]."
+  :type '(alist :key-type (string :tag "Block type")
+                :value-type (string :tag "Typst function"))
+  :group 'org-export-typst)
+
+(defcustom org-typst-format-inlinetask-function
+  #'org-typst-format-inlinetask-default
   "Function called to format an inlinetask in Typst code.
 
 The function must accept seven parameters:
@@ -257,6 +286,7 @@ will result in `ox-typst' to apply the colors to the code block."
     (underline . org-typst-underline)
     (verbatim . org-typst-verbatim)
     (verse-block . org-typst-verse-block))
+  :filters-alist '((:filter-parse-tree . org-typst-image-link-filter))
   :menu-entry
   '(?y "Export to Typst"
        ((?F "As Typst buffer" org-typst-export-as-typst)
@@ -269,9 +299,16 @@ will result in `ox-typst' to apply the colors to the code block."
   :options-alist
   '((:typst-format-drawer-function nil nil org-typst-format-drawer-function)
     (:typst-header "TYPST_HEADER" nil org-typst-default-header newline)
+    (:typst-format-headline-function nil nil org-typst-format-headline-function)
     (:typst-format-inlinetask-function nil
                                        nil
                                        org-typst-format-inlinetask-function)))
+
+;; Filter
+(defun org-typst-image-link-filter (data _backend info)
+  "Turn links to images in link descriptions in DATA into links.
+INFO is the export state."
+  (org-export-insert-image-links data info org-typst-inline-image-rules))
 
 ;; Transpile
 (defun org-typst-bold (_bold contents _info)
@@ -280,8 +317,17 @@ will result in `ox-typst' to apply the colors to the code block."
 (defun org-typst-center-block (_center-block contents _info)
   (format "#align(center)[%s]" contents))
 
-(defun org-typst-clock (_clock _contents _info)
-  (message "// todo: org-typst-clock"))
+(defun org-typst-clock (clock _contents info)
+  (let ((timestamp (org-element-property :value clock))
+        (duration (org-element-property :duration clock)))
+    (concat "#text(weight: \"bold\", [CLOCK:]) "
+            (when timestamp (org-typst-timestamp timestamp nil info))
+            (when duration (format " (%s)" duration))
+            ;; NOTE: do not merge the last one with the following paragraph.
+            (if (org-element-type-p (org-export-get-next-element clock info)
+                                    'clock)
+                "#linebreak()"
+              "#parbreak()"))))
 
 (defun org-typst-code (code _contents info)
   (when-let* ((code-text (org-element-property :value code)))
@@ -335,19 +381,19 @@ will result in `ox-typst' to apply the colors to the code block."
       (_ nil))))
 
 (defun org-typst-headline (headline contents info)
-  (when-let* ((level (org-export-get-relative-level headline info))
-              (title (org-export-data (org-element-property :title headline)
-                                      info))
-              (label (org-typst--label nil headline info)))
+  (let ((level (org-export-get-relative-level headline info))
+        (text (apply (plist-get info :typst-format-headline-function)
+                     (append (org-typst--headline-parts headline info)
+                             (list info)))))
     (concat
-     (format "#heading(level: %s%s)"
+     (format "#heading(level: %s%s)[%s]"
              level
              (if (or (org-export-excluded-from-toc-p headline info)
                      (not (org-export-numbered-headline-p headline info)))
                  ", outlined: false, numbering: none"
-               ""))
-     (format "[%s]" title)
-     label
+               "")
+             text)
+     (org-typst--label nil headline info)
      "\n"
      contents)))
 
@@ -360,18 +406,9 @@ will result in `ox-typst' to apply the colors to the code block."
     (org-typst--raw code inline-src-block info lang)))
 
 (defun org-typst-inlinetask (inlinetask contents info)
-  (let ((title (org-export-data (org-element-property :title inlinetask) info))
-        (todo (and (plist-get info :with-todo-keywords)
-                   (let ((todo (org-element-property :todo-keyword inlinetask)))
-                     (and todo (org-export-data todo info)))))
-        (todo-type (org-element-property :todo-type inlinetask))
-        (tags (and (plist-get info :with-tags)
-                   (org-export-get-tags inlinetask info)))
-        (priority (and (plist-get info :with-priority)
-                       (org-element-property :priority inlinetask)))
-        (contents (org-typst--label contents inlinetask info)))
-    (funcall (plist-get info :typst-format-inlinetask-function)
-             todo todo-type priority title tags contents info)))
+  (apply (plist-get info :typst-format-inlinetask-function)
+         (append (org-typst--headline-parts inlinetask info)
+                 (list (org-typst--label contents inlinetask info) info))))
 
 (defun org-typst-italic (_italic contents _info)
   (format "#emph[%s]" contents))
@@ -477,13 +514,16 @@ enclosing #list() with the marker is built by `org-typst-plain-list'."
                (org-export-get-reference target info))))))
     (cond
      ((org-export-inline-image-p link org-typst-inline-image-rules)
-      (org-typst--figure (format
-                          "#image(%s)"
-                          (org-typst--as-typst-path
-                           (org-element-property
-                            :path (org-export-link-localise link))))
-                         link
-                         info))
+      (let ((image (format "image(%s%s)"
+                           (org-typst--arguments
+                            (org-element-parent-element link)
+                            '(:width :height :alt :fit :scaling))
+                           (org-typst--as-typst-path
+                            (org-element-property
+                             :path (org-export-link-localise link))))))
+        (if (org-typst--standalone-image-p link)
+            (org-typst--figure (concat "#" image) link info)
+          (format "#box(%s)" image))))
      ((equal (org-element-property :type link) "radio")
       (when-let* ((target (org-export-resolve-radio-link link info))
                   (ref (funcall resolve-headline-friendly target)))
@@ -508,8 +548,10 @@ enclosing #list() with the marker is built by `org-typst-plain-list'."
             (format "#link(%s)[%s]" link-typst (org-trim contents))
           (format "#link(%s)" link-typst)))))))
 
-(defun org-typst-node-property (_node-property _contents _info)
-  (message "// todo: org-typst-node-property"))
+(defun org-typst-node-property (node-property _contents _info)
+  (let ((value (org-element-property :value node-property)))
+    (concat (org-element-property :key node-property) ":"
+            (when value (concat " " value)))))
 
 (defun org-typst-paragraph (_paragraph contents _info)
   contents)
@@ -523,29 +565,37 @@ Unordered lists are handled according to
 `org-typst-unordered-list-checkbox-rendering': `inline', `inline-plain' and
 `inline-raw' emit a single #list() block; `marker' wraps each item in its own
 #list() call."
-  (pcase (org-element-property :type plain-list)
-    ('unordered
-     (if (not (eq org-typst-unordered-list-checkbox-rendering 'marker))
-         (format "#list(\n%s\n)"
-                 (mapconcat (lambda (item)
-                              (org-export-data item info))
-                            (org-element-contents plain-list)
-                            "\n"))
-       (mapconcat
-        (lambda (item)
-          (when (eq (car item) 'item)
-            (let ((marker (cdr (assoc (org-element-property :checkbox item)
-                                      org-typst-checkbox-symbols)))
-                  (item-content (org-trim (org-export-data item info))))
-              (if marker
-                  (format "#list(marker: [%s], list.item[%s])"
-                          marker item-content)
-                (format "#list(list.item[%s])" item-content)))))
-        (cdr plain-list))))
-    ('ordered (format "#enum(%s)" contents))
-    ('descriptive (format "#terms(%s)" contents))
-    (_ nil)))
-
+  (let ((arguments
+         (org-typst--arguments
+          plain-list
+          (pcase (org-element-property :type plain-list)
+            ('unordered '(:tight :marker :indent :body-indent :spacing))
+            ('ordered '(:tight :numbering :start :full :reversed :indent
+                               :body-indent :spacing :number-align))
+            (_ '(:tight :separator :indent :hanging-indent :spacing))))))
+    (pcase (org-element-property :type plain-list)
+      ('unordered
+       (if (not (eq org-typst-unordered-list-checkbox-rendering 'marker))
+           (format "#list(%s\n%s\n)"
+                   arguments
+                   (mapconcat (lambda (item)
+                                (org-export-data item info))
+                              (org-element-contents plain-list)
+                              "\n"))
+         (mapconcat
+          (lambda (item)
+            (when (eq (car item) 'item)
+              (let ((marker (cdr (assoc (org-element-property :checkbox item)
+                                        org-typst-checkbox-symbols)))
+                    (item-content (org-trim (org-export-data item info))))
+                (if marker
+                    (format "#list(marker: [%s], %slist.item[%s])"
+                            marker arguments item-content)
+                  (format "#list(%slist.item[%s])" arguments item-content)))))
+          (cdr plain-list))))
+      ('ordered (format "#enum(%s%s)" arguments contents))
+      ('descriptive (format "#terms(%s%s)" arguments contents))
+      (_ nil))))
 
 (defun org-typst-plain-text (contents info)
   (let ((with-smart-quotes (plist-get info :with-smart-quotes))
@@ -566,12 +616,24 @@ Unordered lists are handled according to
       output)
      nil t)))
 
-(defun org-typst-planning (_planning _contents _info)
-  (message "// todo: org-typst-planning"))
+(defun org-typst-planning (planning _contents info)
+  (concat
+   (mapconcat
+    (lambda (entry)
+      (format "#text(weight: \"bold\", [%s]) %s" (car entry)
+              (org-typst-timestamp (cdr entry) nil info)))
+    (seq-filter
+     #'cdr
+     `((,org-closed-string . ,(org-element-property :closed planning))
+       (,org-deadline-string . ,(org-element-property :deadline planning))
+       (,org-scheduled-string . ,(org-element-property :scheduled planning))))
+    " ")
+   ;; NOTE: do not merge it with the following paragraph.
+   "#parbreak()"))
 
-(defun org-typst-property-drawer (property-drawer contents info)
-  (and (org-string-nw-p contents)
-       (org-typst--raw contents property-drawer info)))
+(defun org-typst-property-drawer (_property-drawer contents _info)
+  (when (org-string-nw-p contents)
+    (format "#raw(block: true, %s)" (org-typst--as-string contents))))
 
 (defun org-typst-quote-block (quote-block contents info)
   (let ((attribution (org-export-read-attribute
@@ -595,8 +657,34 @@ Unordered lists are handled according to
 (defun org-typst-section (_section contents _info)
   contents)
 
-(defun org-typst-special-block (_special-block contents _info)
-  contents)
+(defun org-typst-special-block (special-block contents info)
+  "Transcode a SPECIAL-BLOCK element from Org to Typst.
+CONTENTS holds the content of the block.  INFO is the export state.  See
+`org-typst-special-block-functions' for the used Typst function."
+  (let* ((type (org-element-property :type special-block))
+         (function (or (org-export-read-attribute
+                        :attr_typst special-block :function)
+                       (cdr (assoc-string
+                             type org-typst-special-block-functions t))))
+         (arguments (if function
+                        (org-export-read-attribute
+                         :attr_typst special-block :arguments)
+                      (org-typst--arguments
+                       special-block
+                       '(:width :height :breakable :fill :stroke :radius :inset
+                                :outset :spacing :above :below :clip :sticky))))
+         (block (format "#%s%s[%s]"
+                        (or function "block")
+                        (if (org-string-nw-p arguments)
+                            (format "(%s)" (string-remove-suffix ", " arguments))
+                          "")
+                        (or contents ""))))
+    (cond
+     ((org-export-get-caption special-block)
+      (org-typst--figure (concat "#set align(left)\n" block) special-block info))
+     ((org-element-property :name special-block)
+      (org-typst--label block special-block info))
+     (t block))))
 
 (defun org-typst-src-block (src-block _contents info)
   (let ((code (org-typst--format-code src-block))
@@ -604,7 +692,8 @@ Unordered lists are handled according to
     (when (org-string-nw-p code)
       (org-typst--raw code src-block info lang t))))
 
-(defun org-typst-statistics-cookie (_statistics-cookie _contents _info))
+(defun org-typst-statistics-cookie (statistics-cookie _contents info)
+  (org-typst-plain-text (org-element-property :value statistics-cookie) info))
 
 (defun org-typst-strike-through (_strike-through contents _info)
   (format "#strike[%s]" contents))
@@ -620,7 +709,14 @@ Unordered lists are handled according to
     (if (eq (org-element-property :type table) 'org)
         ;;org
         (org-typst--figure
-         (format "#table(columns: %s, %s)" columns contents)
+         (format "#table(%s%s)"
+                 (org-typst--arguments
+                  table
+                  '(:columns :align :rows :stroke :fill :inset :gutter
+                             :column-gutter :row-gutter)
+                  (list :columns (number-to-string columns)
+                        :align (org-typst--table-alignment table info)))
+                 contents)
          table
          info)
       ;; table.el
@@ -629,8 +725,15 @@ Unordered lists are handled according to
 (defun org-typst-table-cell (_table-cell contents _info)
   (format "[%s]," (or contents "")))
 
-(defun org-typst-table-row (_table-row contents _info)
-  contents)
+(defun org-typst-table-row (table-row contents info)
+  (if (eq (org-element-property :type table-row) 'rule)
+      "table.hline(),"
+    (concat
+     (when (org-export-table-row-starts-header-p table-row info)
+       "table.header(")
+     contents
+     (when (org-export-table-row-ends-header-p table-row info)
+       "),"))))
 
 (defun org-typst-target (target _contents info)
   ;; NOTE: a label needs an element to attach to.
@@ -736,6 +839,106 @@ exec %s
           (org-typst-plain-text value info)))))
 
 ;; Helper
+(defun org-typst--headline-parts (headline info)
+  "Return the parts of HEADLINE to export.
+
+The list consists of the todo keyword, the todo type, the priority, the title
+and the tags.  HEADLINE may also be an inlinetask.  INFO is the export state."
+  (let ((todo (and (plist-get info :with-todo-keywords)
+                   (org-element-property :todo-keyword headline))))
+    (list (when todo (org-typst-plain-text todo info))
+          (when todo (org-element-property :todo-type headline))
+          (and (plist-get info :with-priority)
+               (org-element-property :priority headline))
+          (org-export-data (org-element-property :title headline) info)
+          (and (plist-get info :with-tags)
+               (mapcar (lambda (tag) (org-typst-plain-text tag info))
+                       (org-export-get-tags headline info))))))
+
+(defun org-typst-format-headline-default (todo _todo-type priority title tags
+                                               _info)
+  "Default format function for a headline.
+See `org-typst-format-headline-function' for TODO, PRIORITY, TITLE and TAGS."
+  (string-join
+   (delq nil
+         (list
+          (when todo (format "#text(weight: \"bold\", [%s])" todo))
+          (when priority
+            (format "#box(stroke: 0.5pt, outset: (y: 0.2em), inset: (x: 0.2em), [%s])"
+                    (org-priority-to-string priority)))
+          title
+          (when tags
+            (format "#h(1em) #text(size: 0.8em, [%s])"
+                    (string-join tags " \\u{b7} ")))))
+   " "))
+
+(defun org-typst-format-inlinetask-default (todo todo-type priority title tags
+                                                 contents info)
+  "Default format function for an inlinetask.
+See `org-typst-format-inlinetask-function' for TODO, TODO-TYPE, PRIORITY, TITLE,
+TAGS, CONTENTS and INFO."
+  (format "#block(width: 100%%, stroke: 0.5pt, inset: 0.6em)[%s%s]"
+          (org-typst-format-headline-default
+           todo todo-type priority title tags info)
+          (if (org-string-nw-p contents)
+              (concat "#parbreak()\n" contents)
+            "")))
+
+(defun org-typst--arguments (element keys &optional defaults)
+  "Return the attributes of ELEMENT as arguments for a Typst function.
+
+Only the attributes listed in KEYS are used.  DEFAULTS is a plist with values
+for attributes which are not set.  The values are Typst code, except for the
+attributes which expect a string.  The values t and nil are booleans.  Every
+argument is followed by a comma."
+  (let ((attributes (org-export-read-attribute :attr_typst element)))
+    (mapconcat
+     (lambda (key)
+       (if-let* ((plist (seq-find (lambda (plist) (plist-member plist key))
+                                  (list attributes defaults)))
+                 (value (or (plist-get plist key) "false")))
+           (format "%s: %s, "
+                   (substring (symbol-name key) 1)
+                   (cond ((equal value "t") "true")
+                         ((and (memq key '(:alt :fit :scaling :numbering))
+                               (not (member value '("none" "auto" "false"))))
+                          (org-typst--as-string value))
+                         (t value)))
+         ""))
+     keys "")))
+
+(defun org-typst--standalone-image-p (link)
+  "Return non-nil if the image LINK is not part of the text.
+
+This is the case if the paragraph has a caption or a name, or if it contains
+nothing else.  The image may be the description of another link."
+  (let ((parent (org-element-parent link)))
+    (if (org-element-type-p parent 'link)
+        (org-typst--standalone-image-p parent)
+      (and (org-element-type-p parent 'paragraph)
+           (or (org-element-property :caption parent)
+               (org-element-property :name parent)
+               (seq-every-p (lambda (object)
+                              (or (eq object link)
+                                  (and (stringp object)
+                                       (string-blank-p object))))
+                            (org-element-contents parent)))))))
+
+(defun org-typst--table-alignment (table info)
+  "Return the alignment of the columns of TABLE as a Typst array.
+INFO is the export state."
+  (let ((row (org-element-map table 'table-row
+               (lambda (row)
+                 (and (eq (org-element-property :type row) 'standard) row))
+               info t)))
+    (format "(%s)"
+            (apply #'concat
+                   (org-element-map row 'table-cell
+                     (lambda (cell)
+                       (format "%s, "
+                               (org-export-table-cell-alignment cell info)))
+                     info)))))
+
 (defun org-typst--collect-text-faces (text new-major-mode)
   "Collect the faces and its position of a TEXT in its NEW-MAJOR-MODE.
 
@@ -1008,6 +1211,11 @@ which contains them.  INFO is the export state."
                              ".")
                 (org-typst-plain-text (org-element-property :value target)
                                       info))))
+     ;; Only a figure can be referenced.
+     ((and (org-element-type-p target 'special-block)
+           (not (org-export-get-caption target)))
+      (format "#link(label(%s))[%s]" label
+              (org-typst-plain-text (org-element-property :name target) info)))
      (t (format "#ref(label(%s))" label)))))
 
 (defun org-typst--label (content item info)
@@ -1042,7 +1250,9 @@ INFO is required to determine the reference of ITEM."
 			    (org-element-parent-element element)
 			  element)))
     (org-typst--label
-     (format "#figure([%s]%s)"
+     (format "#figure(%s[%s]%s)"
+             (org-typst--arguments label-element
+                                   '(:outlined :placement :scope :gap))
              content
              (if caption (format ", caption: [%s]" caption) ""))
      label-element

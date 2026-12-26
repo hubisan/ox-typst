@@ -1,5 +1,6 @@
 ;; -*- lexical-binding: t -*-
 (require 'vc-git)
+(require 'org-inlinetask)
 
 (when (not (interactive-p))
   (set-face-foreground 'font-lock-builtin-face "pink"))

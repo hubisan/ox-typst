@@ -9,7 +9,8 @@ exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 #heading(level: 1)[Table] #label("org0000001")
 #raw("The following table contains verbatim content")
 
-#figure([#table(columns: 2, [\u{23}A],[#raw("Verbatim")],
+#figure([#table(columns: 2, align: (right, right, ), table.header([\u{23}A],[#raw("Verbatim")],),
+table.hline(),
 [1],[2],
 [6],[7],
 )], caption: [special table]) #label("org0000000")

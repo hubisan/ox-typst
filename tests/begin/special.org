@@ -1,0 +1,21 @@
+#+typst: #let caution(title: none, body) = block(fill: yellow, inset: 8pt)[*#title* #body]
+#+begin_abstract
+Zusammen
+
+- a
+#+end_abstract
+#+attr_typst: :fill red :inset 8pt :breakable nil
+#+begin_box
+Rot
+#+end_box
+#+name: w
+#+attr_typst: :function caution :arguments title: [Hallo], 
+#+begin_warning
+Achtung
+#+end_warning
+#+caption: Cap
+#+name: x
+#+begin_note
+Notiz
+#+end_note
+[[w]] und [[x]]
