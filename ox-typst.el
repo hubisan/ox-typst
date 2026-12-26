@@ -87,9 +87,9 @@ export to a Typst file is not affected."
 ;; likely wont work since there are no three checkbox like symbols
 ;; which share the same size.
 (defcustom org-typst-checkbox-symbols
-  '((on . "#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, \"+\"))")
-    (off . "#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, \" \"))")
-    (trans . "#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, \"-\"))"))
+  '((off . "#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em)")
+    (on . "#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em, place(center + horizon, rotate(45deg, line(length: .45em, stroke: .05em + black))) + place(center + horizon, rotate(-45deg, line(length: .45em, stroke: .05em + black))))")
+    (trans . "#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em, align(center + horizon, line(length: .32em, stroke: .05em + black)))"))
   "Mapping for different checkbox types to Typst code.
 
 Changing the properties results in a appearance change of all

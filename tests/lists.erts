@@ -119,15 +119,15 @@ Name: Checkboxes
   - [ ] nested
 =-=
 #list(
-list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))#h(0.2em) off],
+list.item[#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em)#h(0.2em) off],
 
 list.item[none],
 
-list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "+"))#h(0.2em) on],
+list.item[#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em, place(center + horizon, rotate(45deg, line(length: .45em, stroke: .05em + black))) + place(center + horizon, rotate(-45deg, line(length: .45em, stroke: .05em + black))))#h(0.2em) on],
 
-list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "-"))#h(0.2em) trans
+list.item[#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em, align(center + horizon, line(length: .32em, stroke: .05em + black)))#h(0.2em) trans
 #list(
-list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))#h(0.2em) nested],
+list.item[#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em)#h(0.2em) nested],
 
 )],
 
@@ -140,8 +140,8 @@ Name: Checkboxes in an ordered list
 1. [X] on
 2. [ ] off
 =-=
-#enum(enum.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "+"))#h(0.2em) on],
-enum.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))#h(0.2em) off],
+#enum(enum.item[#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em, place(center + horizon, rotate(45deg, line(length: .45em, stroke: .05em + black))) + place(center + horizon, rotate(-45deg, line(length: .45em, stroke: .05em + black))))#h(0.2em) on],
+enum.item[#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em)#h(0.2em) off],
 )
 =-=-=
 
@@ -186,5 +186,5 @@ Name: Checkboxes marker
 - none
 - [X] on
 =-=
-#list(marker: [#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))], list.item[off])#list(list.item[none])#list(marker: [#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "+"))], list.item[on])
+#list(marker: [#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em)], list.item[off])#list(list.item[none])#list(marker: [#box(stroke: .05em + black, radius: .06em, fill: white, height: .7em, width: .7em, place(center + horizon, rotate(45deg, line(length: .45em, stroke: .05em + black))) + place(center + horizon, rotate(-45deg, line(length: .45em, stroke: .05em + black))))], list.item[on])
 =-=-=
