@@ -32,6 +32,7 @@ Changes compared with the original [[https://github.com/jmpunkt/ox-typst][jmpunk
 - Unordered lists are a single list, which removes the large space between items.
 - Typst counts ordered lists, only =[@5]= sets a number.
 - Timestamps have no seconds.
+- Checkboxes are drawn and scale with the text, a cross replaces the plus sign.
 - Images inside a text stay inline.
 - Table columns are aligned to the left or right instead of being centered.
 - Quote and verse blocks are only a figure if they have a caption. Verse blocks
