@@ -9,6 +9,7 @@ Changes of this fork compared with [[https://github.com/jmpunkt/ox-typst][jmpunk
 
 - =org-typst-auto-export-mode= exports documents with =#+TYPST_AUTO_EXPORT: t= to
   PDF whenever they are saved.
+- =org-typst-remove-typst-file= deletes the Typst file after an export to PDF.
 - Title block with title, subtitle, author and date
   (=org-typst-format-title-function=).
 - Attributes with =#+ATTR_TYPST= for images, tables, lists, blocks and figures.

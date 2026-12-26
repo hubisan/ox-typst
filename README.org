@@ -28,6 +28,9 @@ Export a document with =org-export-dispatch= (=C-c C-e=) and the prefix =y=:
 | =y p= | PDF                     |
 | =y o= | PDF and open it         |
 
+The Typst file stays next to the PDF. Set =org-typst-remove-typst-file= to =t= to
+delete it after an export to PDF, it is only kept if Typst reports an error.
+
 A title is not required. The general [[https://orgmode.org/manual/Export-Settings.html][export settings]] of Org like =toc=, =num=,
 =todo= or =tags= apply.
 
@@ -253,6 +256,7 @@ show the name.
 | Variable                                     | Meaning                                                           |
 |----------------------------------------------+-------------------------------------------------------------------|
 | =org-typst-process=                          | Command to compile a Typst file                                   |
+| =org-typst-remove-typst-file=                | Delete the Typst file after a successful export to PDF            |
 | =org-typst-default-header=                   | Typst code at the start of every document                          |
 | =org-typst-heading-numbering=                | Numbering of headlines, =none= disables it, =nil= leaves it to a template |
 | =org-typst-format-title-function=            | Title block, =nil= disables it                                    |
