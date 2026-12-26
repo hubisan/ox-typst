@@ -1581,6 +1581,65 @@ Return PDF file name or raise an error if it couldn't be produced."
                                     nil))
     outfile))
 
+;; Auto export
+(defvar-local org-typst--auto-export-process nil
+  "The running Typst process of the automatic export.")
+
+(defun org-typst--auto-export-p ()
+  "Return non-nil if the document enables the automatic export."
+  (let ((value (cadr (assoc "TYPST_AUTO_EXPORT"
+                            (org-collect-keywords '("TYPST_AUTO_EXPORT"))))))
+    (and value (not (member (downcase (string-trim value)) '("" "nil" "no"))))))
+
+(defun org-typst--auto-export-sentinel (process _event)
+  "Report the result of the Typst PROCESS."
+  ;; A process replaced by a newer export is killed and has the status `signal'.
+  (when (eq (process-status process) 'exit)
+    (if (zerop (process-exit-status process))
+        (progn
+          (kill-buffer (process-buffer process))
+          (message "Typst: PDF updated"))
+      (message "Typst: export failed, see buffer %s"
+               (buffer-name (process-buffer process))))))
+
+(defun org-typst--auto-export ()
+  "Export the document to PDF if it contains #+TYPST_AUTO_EXPORT: t.
+Typst runs in the background."
+  (when (org-typst--auto-export-p)
+    (with-demoted-errors "Typst: export failed: %S"
+      (when (process-live-p org-typst--auto-export-process)
+        (delete-process org-typst--auto-export-process))
+      (let* ((typst-file (expand-file-name
+                          ;; Always export the whole document.
+                          (save-restriction
+                            (widen)
+                            (let ((mark-active nil))
+                              (org-typst-export-to-typst)))))
+             (buffer (get-buffer-create
+                      (format "*Typst Auto Export: %s*" (buffer-name)))))
+        (with-current-buffer buffer
+          (erase-buffer))
+        (setq org-typst--auto-export-process
+              (start-process-shell-command
+               "typst" buffer (org-typst--generate-command typst-file)))
+        (set-process-query-on-exit-flag org-typst--auto-export-process nil)
+        (set-process-sentinel org-typst--auto-export-process
+                              #'org-typst--auto-export-sentinel)))))
+
+;;;###autoload
+(define-minor-mode org-typst-auto-export-mode
+  "Export the document to PDF with Typst whenever it is saved.
+
+Only documents which contain the following line are exported:
+
+  #+TYPST_AUTO_EXPORT: t
+
+The mode can therefore be enabled for all documents with `org-mode-hook'."
+  :lighter nil
+  (if org-typst-auto-export-mode
+      (add-hook 'after-save-hook #'org-typst--auto-export nil t)
+    (remove-hook 'after-save-hook #'org-typst--auto-export t)))
+
 ;; Citation Exporter
 (defun org-typst-export-bibliography (_keys files style properties _backend _com)
   (let ((title (plist-get properties :title)))
