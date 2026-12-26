@@ -89,7 +89,7 @@ export to a Typst file is not affected."
 (defcustom org-typst-checkbox-symbols
   '((off . "#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em)")
     (on . "#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em, place(center + horizon, rotate(45deg, line(length: .5em, stroke: .05em + black))) + place(center + horizon, rotate(-45deg, line(length: .5em, stroke: .05em + black))))")
-    (trans . "#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em, align(center + horizon, line(length: .5em, stroke: .05em + black)))"))
+    (trans . "#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em, align(center + horizon, line(length: .35em, stroke: .05em + black)))"))
   "Mapping for different checkbox types to Typst code.
 
 Changing the properties results in a appearance change of all

@@ -125,7 +125,7 @@ list.item[none],
 
 list.item[#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em, place(center + horizon, rotate(45deg, line(length: .5em, stroke: .05em + black))) + place(center + horizon, rotate(-45deg, line(length: .5em, stroke: .05em + black))))#h(0.2em) on],
 
-list.item[#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em, align(center + horizon, line(length: .5em, stroke: .05em + black)))#h(0.2em) trans
+list.item[#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em, align(center + horizon, line(length: .35em, stroke: .05em + black)))#h(0.2em) trans
 #list(
 list.item[#box(stroke: .05em + black, fill: white, height: .8em, width: .8em, baseline: .15em)#h(0.2em) nested],
 
