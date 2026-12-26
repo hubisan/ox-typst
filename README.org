@@ -30,6 +30,24 @@ used.
 If you use =org-export-dispatch=, then the Typst exporter is
 available with the =y= prefix.
 
+** Automatic Export
+
+A document can be exported to PDF whenever it is saved. Enable the mode for all
+Org documents:
+
+#+BEGIN_SRC elisp
+  (add-hook 'org-mode-hook #'org-typst-auto-export-mode)
+#+END_SRC
+
+Then only documents with this line are exported:
+
+#+BEGIN_SRC org
+,#+TYPST_AUTO_EXPORT: t
+#+END_SRC
+
+Typst runs in the background. Enable =global-auto-revert-mode= to update an open
+PDF inside of Emacs.
+
 * Insert Typst Code
 
 Typst code can be directly used within org-mode by using the
@@ -217,6 +235,12 @@ emacs --batch -l tests/test.el -f org-typst-test-generate
 
 #+BEGIN_SRC org
 emacs --batch -l tests/test.el -f org-typst-test-run
+#+END_SRC
+
+The tests of the automatic export are separate and do not need Typst.
+
+#+BEGIN_SRC org
+emacs --batch -l tests/auto-export.el -f ert-run-tests-batch-and-exit
 #+END_SRC
 
 *** With Emacs
