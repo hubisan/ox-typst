@@ -2,10 +2,10 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./" --input file-0=/black.png
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
-#set heading(numbering: "1.")
 #heading(level: 1)[Remote Image] #label("org0000007")
 One image should not be inlined, since Typst does not understand the file
 ending. The other should be inlined.

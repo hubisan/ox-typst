@@ -1,0 +1,14 @@
+* Section
+
+Refer to [[*Subsection]], [[target]] and [[*Unnumbered]].
+
+** Subsection
+
+<<target>> A target at the start of a paragraph.
+
+* Unnumbered
+:PROPERTIES:
+:UNNUMBERED: t
+:END:
+
+A <<second>> target, see [[second]].

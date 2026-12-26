@@ -2,6 +2,6 @@
 exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 ⁠```
 #set text(lang: "en")
+#set heading(numbering: "1.")
 #[defined in Org]
 #outline()
-#set heading(numbering: "1.")

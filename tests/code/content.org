@@ -1,0 +1,36 @@
+* Escape Sequences
+
+#+BEGIN_SRC python
+  print("a\tb\n")
+#+END_SRC
+
+Inline =\n= and ~C:\new~.
+
+* Without Language
+
+#+BEGIN_SRC
+no language
+#+END_SRC
+
+* Example
+
+#+BEGIN_EXAMPLE
+    indented
+  example
+#+END_EXAMPLE
+
+* Tab Size
+
+#+ATTR_TYPST: :tab-size 4
+#+BEGIN_SRC c
+	int a;
+#+END_SRC
+
+* Code Reference
+
+#+BEGIN_SRC emacs-lisp -n -r
+  (foo) (ref:foo)
+  (bar)
+#+END_SRC
+
+See line [[(foo)]].
