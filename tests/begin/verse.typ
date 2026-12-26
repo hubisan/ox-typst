@@ -9,12 +9,13 @@ exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 #heading(level: 1)[Verse] #label("org0000001")
 Here we produce a non formatted and whites pace preserving block.
 
-#figure([#raw(block: true, "jaksg  ksgj dkg dfg
-dgds
-g dfg d
- g d
- s fg
- dsfgdsgdsfg kjdfgdfg
- df g
- dsdsfg
- dsfg dsgds g")]) #label("org0000000")
+#figure([#set align(left)
+jaksg  ksgj dkg dfg#linebreak()
+dgds#linebreak()
+g dfg d#linebreak()
+#h(0.5em);g d#linebreak()
+#h(0.5em);s fg#linebreak()
+#h(0.5em);dsfgdsgdsfg kjdfgdfg#linebreak()
+#h(0.5em);df g#linebreak()
+#h(0.5em);dsdsfg#linebreak()
+#h(0.5em);dsfg dsgds g]) #label("org0000000")

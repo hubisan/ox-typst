@@ -302,8 +302,9 @@ will result in `ox-typst' to apply the colors to the code block."
             (org-element-property :utf-8 entity))
    ""))
 
-(defun org-typst-example-block (example-block contents info)
-  (org-typst--raw contents example-block info nil t))
+(defun org-typst-example-block (example-block _contents info)
+  (org-typst--raw (org-typst--format-code example-block)
+                  example-block info nil t))
 
 (defun org-typst-export-block (export-block _contents _info)
   (when (member (org-element-property :type export-block) '("TYPST" "TYP"))
@@ -380,56 +381,28 @@ will result in `ox-typst' to apply the colors to the code block."
 CONTENTS holds the transcoded item content.  INFO is a plist with
 contextual information.
 
-For unordered lists the output depends on
-`org-typst-unordered-list-checkbox-rendering':
-- `inline': emits a list.item[] with the checkbox symbol from
-  `org-typst-checkbox-symbols' prepended to the content.
-- `inline-plain': like `inline', but uses plain text ([X], [-], [ ]).
-- `inline-raw': like `inline', but uses plain text ([X], [-], [ ]) wrapped into
-  #raw to make it be monospaced.
-- `marker': returns bare content only; the enclosing #list() wrapper
-  with the marker attribute is built by `org-typst-plain-list'."
-  (when-let* ((parent (org-export-get-parent item))
-              (trimmed (org-trim (if (stringp contents) contents ""))))
-    (pcase (org-element-property :type parent)
+Checkboxes are prepended to the content as specified by
+`org-typst-unordered-list-checkbox-rendering'.  The exception are unordered
+lists with the value `marker': only the bare content is returned, since the
+enclosing #list() with the marker is built by `org-typst-plain-list'."
+  (let* ((type (org-element-property :type (org-export-get-parent item)))
+         (body (org-trim (or contents "")))
+         (content (concat (org-typst--checkbox item) body)))
+    (pcase type
       ('unordered
-       (pcase org-typst-unordered-list-checkbox-rendering
-         ('inline
-           (let* ((cb-type (org-element-property :checkbox item))
-                  (cb-symbol (cdr (assoc cb-type org-typst-checkbox-symbols))))
-             (if cb-symbol
-                 (format "list.item[%s#h(0.2em) %s]," cb-symbol trimmed)
-               (format "list.item[%s]," trimmed))))
-         ('inline-raw
-          (let* ((cb-type (org-element-property :checkbox item))
-                 (cb-raw (pcase cb-type
-                           ('on "#raw(\"[x]\")" )
-                           ('trans "#raw(\"[-]\")" )
-                           ('off "#raw(\"[ ]\")" )
-                           (_ nil))))
-            (if cb-raw
-                (format "list.item[%s %s]," cb-raw trimmed)
-              (format "list.item[%s]," trimmed))))
-         ('inline-plain
-          (let* ((cb-type (org-element-property :checkbox item))
-                 (cb-plain (pcase cb-type
-                             ('on "[x]" )
-                             ('trans "[-]" )
-                             ('off "[ ]" )
-                             (_ nil))))
-            (if cb-plain
-                (format "list.item[%s %s]," cb-plain trimmed)
-              (format "list.item[%s]," trimmed))))
-         (_ trimmed)))
-      ('ordered (when-let* ((bullet-raw (org-element-property :bullet item)))
-                  (when (string-match "\\([0-9]+\\)\\." bullet-raw)
-                    (format "enum.item(%s)[%s],"
-                            (match-string 1 bullet-raw) trimmed))))
-      ('descriptive (when-let* ((raw-tag (org-element-property :tag item))
-                                (tag (and raw-tag
-                                          (org-export-data raw-tag info))))
-                      (format "terms.item[%s][%s]," tag trimmed)))
-      (_ nil))))
+       (if (eq org-typst-unordered-list-checkbox-rendering 'marker)
+           body
+         (format "list.item[%s]," content)))
+      ;; NOTE: Typst counts on its own, only an explicit counter like [@5] has
+      ;; to be set.
+      ('ordered (let ((counter (org-element-property :counter item)))
+                  (format "enum.item%s[%s],"
+                          (if counter (format "(%s)" counter) "")
+                          content)))
+      ('descriptive (format "terms.item[%s][%s],"
+                            (org-export-data (org-element-property :tag item)
+                                             info)
+                            content)))))
 
 (defun org-typst-keyword (keyword _contents info)
   (let ((key (org-element-property :key keyword))
@@ -498,7 +471,8 @@ For unordered lists the output depends on
         (resolve-headline-friendly
          (lambda (target)
            (let ((parent (org-element-parent-element target)))
-             (if (string= (org-element-type parent) "headline")
+             (if (and (not (org-element-type-p target 'headline))
+                      (org-element-type-p parent 'headline))
                  (org-export-get-reference parent info)
                (org-export-get-reference target info))))))
     (cond
@@ -522,7 +496,11 @@ For unordered lists the output depends on
                          (funcall resolve-headline-friendly target))))
         (if contents
             (format "#link(label(%s))[%s]" link-path (org-trim contents))
-          (format "#ref(label(%s))" link-path))))
+          (org-typst--reference target link-path info))))
+     ((equal (org-element-property :type link) "coderef")
+      (let ((path (org-element-property :path link)))
+        (format (org-export-get-coderef-format path contents)
+                (org-export-resolve-coderef path info))))
      ;; Other like HTTP (external)
      (t
       (let ((link-typst (org-typst--as-string (org-element-property :raw-link link))))
@@ -574,11 +552,19 @@ Unordered lists are handled according to
         (output contents))
     (when with-smart-quotes
       (setq output (org-export-activate-smart-quotes output :typst info contents)))
-    (org-typst--escape
-     `("#" "$" "*" "/" "@" "<" ">" "_" "`" "+" "-"
-       ,@(when (not with-smart-quotes)
-           '("\"" "'")))
-     output)))
+    ;; NOTE: text following a function call must not continue the expression, as
+    ;; in #sub[2](x), #sub[2].x or #sub[2];
+    (replace-regexp-in-string
+     "\\`\\(?:[(;]\\|\\.[[:alpha:]]\\)"
+     (lambda (match)
+       (format "\\u{%x}%s" (aref match 0) (substring match 1)))
+     (org-typst--escape
+      ;; NOTE: the backslash must be first, the others are replaced with one.
+      `("\\" "#" "$" "*" "/" "@" "<" ">" "_" "`" "+" "-" "[" "]" "~" "="
+        ,@(when (not with-smart-quotes)
+            '("\"" "'")))
+      output)
+     nil t)))
 
 (defun org-typst-planning (_planning _contents _info)
   (message "// todo: org-typst-planning"))
@@ -613,8 +599,8 @@ Unordered lists are handled according to
   contents)
 
 (defun org-typst-src-block (src-block _contents info)
-  (when-let* ((code (org-element-property :value src-block))
-              (lang (org-element-property :language src-block)))
+  (let ((code (org-typst--format-code src-block))
+        (lang (org-element-property :language src-block)))
     (when (org-string-nw-p code)
       (org-typst--raw code src-block info lang t))))
 
@@ -646,8 +632,9 @@ Unordered lists are handled according to
 (defun org-typst-table-row (_table-row contents _info)
   contents)
 
-(defun org-typst-target (target contents info)
-  (org-typst--label contents target info))
+(defun org-typst-target (target _contents info)
+  ;; NOTE: a label needs an element to attach to.
+  (org-typst--label "#metadata(none)" target info))
 
 (defun org-typst-template (contents info)
   "Return complete document string after Typst conversion.
@@ -655,34 +642,37 @@ CONTENTS is the transcoded contents string.  INFO is a plist holding
 export options.  Handles the global document structure including
 `#set document' rules for title, author, and date, language settings,
 heading numbering, and the table of contents."
-  (let ((title (car-safe (plist-get info :title)))
+  (let ((title (org-string-nw-p (org-export-data (plist-get info :title) info)))
         (author (when (plist-get info :with-author)
-                  (car-safe (plist-get info :author))))
+                  (org-string-nw-p
+                   (org-element-interpret-data (plist-get info :author)))))
         (language (plist-get info :language))
         (email (when (plist-get info :with-email)
                  (plist-get info :email)))
         (toc (plist-get info :with-toc))
-        (date (plist-get info :date))
+        ;; NOTE: Typst only accepts a datetime, free text is no valid date.
+        (date (when-let* ((date (car-safe (plist-get info :date)))
+                          ((org-element-type-p date 'timestamp))
+                          (datetime (org-typst--timestamp date nil)))
+                (string-remove-suffix
+                 ".display()" (string-remove-prefix "#" datetime))))
         (typst-header (plist-get info :typst-header)))
     (concat
      (format "#let _ = ```typ
 exec %s
 ⁠```\n" (org-typst--generate-command (plist-get info :input-file) t))
-     (when (or title author)
-       (concat
-        "#set document("
-        (format "title: %s" (org-typst--string-literal title))
-        (when date
-          (let ((ts (org-typst-timestamp (car date) contents info)))
-            (format ", date: %s"
-                    (string-trim-right (string-trim-left ts "#") ".display()"))))
-        (when author
-          (format ", author: %s"
-                  (org-typst--string-literal
-                   (if email
-                       (format "%s <%s>" author email)
-                     author))))
-        ")\n"))
+     (when-let* ((arguments
+                  (delq nil
+                        (list
+                         (when title (format "title: [%s]" title))
+                         (when date (concat "date: " date))
+                         (when author
+                           (format "author: %s"
+                                   (org-typst--as-string
+                                    (if (org-string-nw-p email)
+                                        (format "%s <%s>" author email)
+                                      author))))))))
+       (format "#set document(%s)\n" (string-join arguments ", ")))
      (when language (format "#set text(lang: \"%s\")\n" language))
      (when org-typst-heading-numbering
        (format "#set heading(numbering: %s)\n"
@@ -694,12 +684,16 @@ exec %s
          "#outline()\n"))
      contents)))
 
-(defun org-typst-timestamp (timestamp _contents _info)
+(defun org-typst-timestamp (timestamp _contents info)
   (let ((start (org-typst--timestamp timestamp nil))
-        (end (org-typst--timestamp timestamp 1)))
-    (if (and start end)
-        (format "%s -- %s"  start end)
-      (or start end))))
+        (end (when (memq (org-element-property :type timestamp)
+                         '(active-range inactive-range))
+               (org-typst--timestamp timestamp t))))
+    (cond ((and start end) (format "%s -- %s" start end))
+          (start)
+          ;; Diary timestamps have no date.
+          (t (org-typst-plain-text
+              (org-element-property :raw-value timestamp) info)))))
 
 (defun org-typst-underline (_underline contents _info)
   (format "#underline[%s]" contents))
@@ -709,7 +703,23 @@ exec %s
           (org-typst--as-string (org-element-property :value verbatim))))
 
 (defun org-typst-verse-block (verse-block contents info)
-  (org-typst--raw contents verse-block info nil t))
+  (org-typst--figure
+   (concat
+    "#set align(left)\n"
+    (mapconcat
+     (lambda (line)
+       (let ((text (string-trim-left line)))
+         (if (or (string-empty-p text) (string= text line))
+             text
+           ;; NOTE: the semicolon separates the call from the text.
+           (format "#h(%sem);%s"
+                   (/ (- (length line) (length text)) 2.0) text))))
+     (split-string (string-replace "#linebreak()\n" "\n"
+                                   (string-trim-right (or contents "")))
+                   "\n")
+     "#linebreak()\n"))
+   verse-block
+   info))
 
 (defun org-typst-latex-environment (latex-environment _contents _info)
   (when org-typst-from-latex-environment
@@ -717,11 +727,13 @@ exec %s
      org-typst-from-latex-environment
      (org-element-property :value latex-environment))))
 
-(defun org-typst-latex-fragment (latex-fragment _contents _info)
+(defun org-typst-latex-fragment (latex-fragment _contents info)
   (when org-typst-from-latex-fragment
-    (funcall
-     org-typst-from-latex-fragment
-     (org-element-property :value latex-fragment))))
+    (let ((value (org-element-property :value latex-fragment)))
+      ;; NOTE: Org also takes the path in C:\temp for a fragment.  Do not lose
+      ;; what can not be converted.
+      (or (org-string-nw-p (funcall org-typst-from-latex-fragment value))
+          (org-typst-plain-text value info)))))
 
 ;; Helper
 (defun org-typst--collect-text-faces (text new-major-mode)
@@ -844,13 +856,13 @@ RAW-LANGUAGE is the language of the code block and will be used as the
            (raw (format "#raw(block: %s, %s)"
                         (if block "true" "false")
                         (concat
-                         (when tab-size (concat "tab_size: " tab-size ", "))
+                         (when tab-size (concat "tab-size: " tab-size ", "))
                          (when language (concat "lang: "
                                                 (org-typst--as-string language)
                                                 ", "))
                          (when theme (concat "theme: " (org-typst--as-typst-path theme) ","))
                          (when syntax (concat "syntaxes: " (org-typst--as-typst-path syntax) ","))
-                         (org-typst--as-string content)))))
+                         (org-typst--as-string content block)))))
       (if (and theme-settings org-typst-src-apply-theme-color)
           (let* ((fg (org-typst--xml-dict-get theme-settings "foreground"))
                  (bg (org-typst--xml-dict-get theme-settings "background"))
@@ -970,6 +982,34 @@ during compilation.  See `org-typst--common-paths' for the further details."
         (push (list (format "file-%s" idx) file-path) org-typst--file-paths)
         (format "sys.inputs.file-%s" idx)))))
 
+(defun org-typst--reference (target label info)
+  "Refer to TARGET with LABEL, a Typst string, when the link has no description.
+
+Typst only references elements with a numbering.  Link to unnumbered headlines
+with their title and to targets inside the text with the number of the headline
+which contains them.  INFO is the export state."
+  (let* ((headline (org-element-lineage target 'headline t))
+         (numbered (and headline
+                        (not (eq org-typst-heading-numbering 'none))
+                        (org-export-numbered-headline-p headline info))))
+    (cond
+     ((and headline
+           (or (eq target headline)
+               (eq (org-element-parent-element target) headline)))
+      (if numbered
+          (format "#ref(label(%s))" label)
+        (format "#link(label(%s))[%s]" label
+                (org-export-data (org-element-property :title headline) info))))
+     ((org-element-type-p target 'target)
+      (format "#link(label(%s))[%s]" label
+              (if numbered
+                  (mapconcat #'number-to-string
+                             (org-export-get-headline-number headline info)
+                             ".")
+                (org-typst-plain-text (org-element-property :value target)
+                                      info))))
+     (t (format "#ref(label(%s))" label)))))
+
 (defun org-typst--label (content item info)
   "Wrap ITEM and its CONTENT in a Typst label.
 
@@ -997,11 +1037,7 @@ INFO is required to determine the reference of ITEM."
   (let* ((raw (or (org-export-get-caption element)
                   (org-export-get-caption (org-element-parent-element
                                            element))))
-         (caption (when raw
-                    (mapconcat (lambda (e) (if (stringp e)
-                                               e
-                                             (org-export-data e info)))
-                               raw)))
+         (caption (when raw (org-export-data raw info)))
 	 (label-element (if (string= (org-element-type element) "link")
 			    (org-element-parent-element element)
 			  element)))
@@ -1020,34 +1056,57 @@ The resulting string will contain a \\u{XXXX} for every char specified in CHARS.
                 (let ((code (string-to-char char)))
                   (replace-regexp-in-string (rx-to-string code)
                                             (format "\\\\u{%x}" code)
-                                            str)))
+                                            str t)))
               chars
               string))
 
 (defun org-typst--as-string (string &optional no-trim)
   "Construct Typst string with content STRING.
 
-The STRING will escape every occurrence of `\"'.  Normally the STRING is
-trimmed, but can be disabled with NO-TRIM.  If STRING is the symbol `none', then
-the Typst value for `none' is returned."
+The STRING will escape every occurrence of `\"' and the backslash.  Normally the
+STRING is trimmed, but can be disabled with NO-TRIM.  If STRING is the symbol
+`none', then the Typst value for `none' is returned."
   (when string
     (if (equal string 'none)        "none"
       (let* ((actual-string (cond ((stringp string) string)
                                   ((symbolp string) (symbol-name string))
                                   (t (error "Unsupported type %s of %s" (type-of string) string))))
-             (escaped (org-typst--escape '("\"") actual-string)))
+             (escaped (org-typst--escape
+                       '("\"") (string-replace "\\" "\\\\" actual-string))))
         (concat "\""
                 (if no-trim
                     escaped
                   (org-trim escaped))
                 "\"")))))
 
-(defun org-typst--string-literal (string)
-  "Wrap STRING in a Typst string literal, escaping \\ and \"."
-  (when string
-    (let* ((string (string-replace "\\" "\\\\" string))
-           (string (string-replace "\"" "\\\"" string)))
-      (concat "\"" string "\""))))
+
+
+(defun org-typst--checkbox (item)
+  "Return the Typst code for the checkbox of ITEM including a separator.
+
+Returns nil if ITEM has no checkbox.  The rendering depends on
+`org-typst-unordered-list-checkbox-rendering'."
+  (when-let* ((type (org-element-property :checkbox item))
+              (plain (pcase type ('on "[x]") ('trans "[-]") ('off "[ ]"))))
+    (pcase org-typst-unordered-list-checkbox-rendering
+      ('inline-plain (concat plain " "))
+      ('inline-raw (format "#raw(\"%s\") " plain))
+      (_ (when-let* ((symbol (cdr (assq type org-typst-checkbox-symbols))))
+           (concat symbol "#h(0.2em) "))))))
+
+(defun org-typst--format-code (element)
+  "Return the code of the src or example block ELEMENT.
+
+Labels of code references are removed, unless they have to be retained."
+  (let ((code (org-export-unravel-code element)))
+    (string-trim-right
+     (org-export-format-code
+      (car code)
+      (lambda (line _number ref)
+        (if ref (format "%s (%s)" line ref) line))
+      nil
+      (and (org-element-property :retain-labels element) (cdr code)))
+     "\n+")))
 
 (defun org-typst--language (language)
   "Map Org LANGUAGE to Typst language for source blocks.
@@ -1066,19 +1125,18 @@ returned.  Otherwise, the mapped language is returned."
 Setting END to non-nil extracts the end range of the timestamp.  Otherwise, the
 start range of the timestamp is extracted."
   (when-let* ((year (org-element-property
-                     (when end :year-end :year-start)
+                     (if end :year-end :year-start)
                      timestamp))
               (month (org-element-property
-                      (when end :month-end :month-start)
+                      (if end :month-end :month-start)
                       timestamp))
               (day (org-element-property
-                    (when end :day-end :day-start)
+                    (if end :day-end :day-start)
                     timestamp)))
     (if (org-timestamp-has-time-p timestamp)
-        (when-let* ((hour (org-element-property (when end :hour-end :hour-start)
+        (when-let* ((hour (org-element-property (if end :hour-end :hour-start)
                                                 timestamp))
-                    (minute (org-element-property (when end
-                                                    :minute-end :minute-start)
+                    (minute (org-element-property (if end :minute-end :minute-start)
                                                   timestamp)))
           (format "#datetime(year: %s, month: %s, day: %s, hour: %s, minute: %s, second: 0).display()"
                   year
@@ -1117,7 +1175,9 @@ prefix will become the new project root allowing all files to be found by Typst.
          (longest-prefix (seq-reduce
                           (lambda (prefix tuple)
                             (seq-let (_ path) tuple
-                              (fill-common-string-prefix prefix path)))
+                              ;; The common prefix may end inside of a name.
+                              (file-name-directory
+                               (fill-common-string-prefix prefix path))))
                           absolute-paths
                           (file-name-as-directory (expand-file-name dir)))))
 
