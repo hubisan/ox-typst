@@ -123,6 +123,24 @@ heading."
   :type 'function
   :group 'org-export-typst)
 
+(defcustom org-typst-format-title-function #'org-typst-format-title-default
+  "Function called to format the title block in Typst code.
+
+The function must accept five parameters:
+  TITLE     the title of the document (string)
+  SUBTITLE  the subtitle (string or nil)
+  AUTHOR    the author (string or nil)
+  DATE      the date (string or nil)
+  INFO      the export options (plist)
+
+The strings are valid Typst code.  The function should return the string to be
+exported.  It is only called if the document has a title and the option `title'
+is not nil.  If the value is nil, then no title block is exported, for example
+because a Typst template already contains one."
+  :type '(choice (function :tag "Format function")
+                 (const :tag "No title block" nil))
+  :group 'org-export-typst)
+
 (defcustom org-typst-special-block-functions nil
   "Maps the type of a special block to the name of a Typst function.
 
@@ -299,6 +317,8 @@ will result in `ox-typst' to apply the colors to the code block."
   :options-alist
   '((:typst-format-drawer-function nil nil org-typst-format-drawer-function)
     (:typst-header "TYPST_HEADER" nil org-typst-default-header newline)
+    (:subtitle "SUBTITLE" nil nil parse)
+    (:typst-format-title-function nil nil org-typst-format-title-function)
     (:typst-format-headline-function nil nil org-typst-format-headline-function)
     (:typst-format-inlinetask-function nil
                                        nil
@@ -608,12 +628,16 @@ Unordered lists are handled according to
      "\\`\\(?:[(;]\\|\\.[[:alpha:]]\\)"
      (lambda (match)
        (format "\\u{%x}%s" (aref match 0) (substring match 1)))
-     (org-typst--escape
-      ;; NOTE: the backslash must be first, the others are replaced with one.
-      `("\\" "#" "$" "*" "/" "@" "<" ">" "_" "`" "+" "-" "[" "]" "~" "="
-        ,@(when (not with-smart-quotes)
-            '("\"" "'")))
-      output)
+     ;; NOTE: a number at the start of a line is not the item of a list.
+     (replace-regexp-in-string
+      "^[ \t]*[0-9]+\\(\\.\\)\\(?:[ \t]\\|$\\)" "\\u{2e}"
+      (org-typst--escape
+       ;; NOTE: the backslash must be first, the others are replaced with one.
+       `("\\" "#" "$" "*" "/" "@" "<" ">" "_" "`" "+" "-" "[" "]" "~" "="
+         ,@(when (not with-smart-quotes)
+             '("\"" "'")))
+       output)
+      nil t 1)
      nil t)))
 
 (defun org-typst-planning (planning _contents info)
@@ -781,6 +805,7 @@ exec %s
        (format "#set heading(numbering: %s)\n"
                (org-typst--as-string org-typst-heading-numbering)))
      (when typst-header (format "%s\n" typst-header))
+     (org-typst--title-block info)
      (when toc
        (if (wholenump toc)
            (format "#outline(depth: %d)\n" toc)
@@ -871,6 +896,35 @@ See `org-typst-format-headline-function' for TODO, PRIORITY, TITLE and TAGS."
             (format "#h(1em) #text(size: 0.8em, [%s])"
                     (string-join tags " \\u{b7} ")))))
    " "))
+
+(defun org-typst-format-title-default (title subtitle author date _info)
+  "Default format function for the title block.
+See `org-typst-format-title-function' for TITLE, SUBTITLE, AUTHOR and DATE."
+  (format "#align(center, block(below: 2em)[%s])\n"
+          (string-join
+           (delq nil
+                 (list
+                  (format "#text(size: 1.8em, weight: \"bold\", [%s])" title)
+                  (when subtitle (format "#text(size: 1.3em, [%s])" subtitle))
+                  author
+                  date))
+           "#parbreak()\n")))
+
+(defun org-typst--title-block (info)
+  "Return the title block of the document or nil.
+INFO is the export state."
+  (let ((function (plist-get info :typst-format-title-function))
+        (export (lambda (data) (org-string-nw-p (org-export-data data info)))))
+    (when-let* (((and function (plist-get info :with-title)))
+                (title (funcall export (plist-get info :title))))
+      (funcall function
+               title
+               (funcall export (plist-get info :subtitle))
+               (when (plist-get info :with-author)
+                 (funcall export (plist-get info :author)))
+               (when (plist-get info :with-date)
+                 (funcall export (org-export-get-date info)))
+               info))))
 
 (defun org-typst-format-inlinetask-default (todo todo-type priority title tags
                                                  contents info)

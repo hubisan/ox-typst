@@ -165,6 +165,16 @@ This is important.
 ,#+END_warning
 #+END_SRC
 
+* Title
+
+If the document has a =#+TITLE=, then a title block with the title, subtitle,
+author and date is exported. Disable parts of it with the Org options, for
+example =#+OPTIONS: title:nil author:nil date:nil=. The title remains in the
+metadata of the PDF.
+
+Customize =org-typst-format-title-function= to change how the title block looks
+like. Set it to =nil= if your Typst template already contains a title.
+
 * Headlines
 
 Todo keywords, priorities and tags are exported according to the Org options

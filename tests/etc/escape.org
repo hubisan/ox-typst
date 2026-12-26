@@ -16,3 +16,9 @@ A path like C:\temp\new must not get lost.
 
 #+CAPTION: Special a_b #x ]
 | a |
+
+* 1. Heading
+
+| 2. cell | 3.5 |
+
+In version 4. of 2026.
