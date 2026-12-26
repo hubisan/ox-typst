@@ -15,5 +15,5 @@ A path like C:\u{5c}temp\u{5c}new must not get lost.
 #heading(level: 1)[Text After Markup] #label("org0000003")
 #text(weight: "bold", [Bold])\u{3b} x#super[2]\u{28}y), H#sub[2]\u{2e}x and #underline[underlined]\u{5b}1\u{5d}.
 #heading(level: 1)[Caption] #label("org0000007")
-#figure([#table(columns: 1, [a],
+#figure([#table(columns: 1, align: (left, ), [a],
 )], caption: [Special a#sub[b] \u{23}x \u{5d}]) #label("org0000006")

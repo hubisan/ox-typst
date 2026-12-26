@@ -1,0 +1,15 @@
+#+ATTR_TYPST: :width 2cm :alt Schwarzes "Bild" :fit contain :outlined nil
+#+caption: Bild
+[[file:../black.png]]
+
+Text [[file:../black.png]] inline.
+
+#+ATTR_TYPST: :width 1cm
+Text [[file:../black.png]] inline.
+
+[[https://a.ch][file:../black.png]]
+
+| [[file:../black.png]] | x |
+
+#+caption: Linked
+[[https://a.ch][file:../black.png]]

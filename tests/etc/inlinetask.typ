@@ -6,8 +6,9 @@ exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
-#heading(level: 1)[some tiny task] #label("org0000000")
+#block(width: 100%, stroke: 0.5pt, inset: 0.6em)[#text(weight: "bold", [TODO]) some tiny task#parbreak()
+ #label("org0000000")]
 This is a paragraph, it lies outside the inlinetask above.
-#heading(level: 1)[some small task] #label("org0000003")
+#block(width: 100%, stroke: 0.5pt, inset: 0.6em)[#text(weight: "bold", [TODO]) some small task#parbreak()
 And here is some extra text
-#heading(level: 1)[END] #label("org0000006")
+ #label("org0000001")]
