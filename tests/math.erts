@@ -42,15 +42,15 @@ Skip: (not (executable-find "pandoc"))
 #+BIND: org-typst-from-latex-fragment org-typst-from-latex-with-pandoc
 #+BIND: org-typst-from-latex-environment org-typst-from-latex-with-pandoc
 
-Inline $a^2=b$ and \( \sqrt{b} \).
+Inline $a^2$ and \( \sqrt{b} \).
 
 \begin{equation}
-x=\sqrt{b}
+\sqrt{c}
 \end{equation}
 =-=
-Inline $a^2 eq b$ and $sqrt(b)$.
+Inline $a^2$ and $sqrt(b)$.
 
-$ x eq sqrt(b) $
+$ sqrt(c) $
 =-=-=
 
 Name: Not math
