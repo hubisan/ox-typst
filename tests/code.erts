@@ -1,0 +1,152 @@
+Name: Source block
+
+=-=
+#+begin_src c
+int a = 1;
+#+end_src
+=-=
+#figure([#raw(block: true, lang: "c", "int a = 1;")]) #label("org0000000")
+=-=-=
+
+Name: Characters in the code
+
+=-=
+#+begin_src python
+print("a\tb\n")
+#+end_src
+=-=
+#figure([#raw(block: true, lang: "python", "print(\u{22}a\\tb\\n\u{22})")]) #label("org0000000")
+=-=-=
+
+Name: Without language
+
+=-=
+#+begin_src
+no language
+#+end_src
+=-=
+#figure([#raw(block: true, "no language")]) #label("org0000000")
+=-=-=
+
+Name: With a caption
+
+=-=
+#+CAPTION: Say hi
+#+begin_src sh
+echo "hi"
+#+end_src
+=-=
+#figure([#raw(block: true, lang: "sh", "echo \u{22}hi\u{22}")], caption: [Say hi]) #label("org0000000")
+=-=-=
+
+Name: Language with another name in Typst
+
+=-=
+#+begin_src elisp
+(error "hmm")
+#+end_src
+=-=
+#figure([#raw(block: true, lang: "lisp", "(error \u{22}hmm\u{22})")]) #label("org0000000")
+=-=-=
+
+Name: Inline
+
+=-=
+Run src_sh[:exports code]{echo "hi"} now.
+=-=
+Run #raw(block: false, lang: "sh", "echo \u{22}hi\u{22}") now.
+=-=-=
+
+Name: Tab size
+
+=-=
+#+ATTR_TYPST: :tab-size 4
+#+begin_src c
+if (a)
+	b();
+#+end_src
+=-=
+#figure([#raw(block: true, tab-size: 4, lang: "c", "if (a)
+        b();")]) #label("org0000000")
+=-=-=
+
+Name: Code references
+
+=-=
+#+begin_src emacs-lisp -n -r
+(foo) (ref:foo)
+(bar)
+#+end_src
+
+See line [[(foo)]].
+=-=
+#figure([#raw(block: true, lang: "emacs-lisp", "(foo)
+(bar)")]) #label("org0000000")
+
+See line 1.
+=-=-=
+
+Name: Code references that stay in the code
+
+=-=
+#+begin_src emacs-lisp
+(foo) (ref:foo)
+#+end_src
+
+See line [[(foo)]].
+=-=
+#figure([#raw(block: true, lang: "emacs-lisp", "(foo) (foo)")]) #label("org0000000")
+
+See line foo.
+=-=-=
+
+Name: Theme and syntax
+
+=-=
+#+ATTR_TYPST: :theme theme.xml :syntaxes syntax.yml
+#+begin_src cool
+if (true) {} else {}
+#+end_src
+=-=
+#figure([#raw(block: true, lang: "cool", theme: sys.inputs.file-0,syntaxes: sys.inputs.file-1,"if (true) {} else {}")]) #label("org0000000")
+=-=-=
+
+Name: Without highlighting
+
+=-=
+#+ATTR_TYPST: :theme ""
+#+begin_src c
+if (true) {}
+#+end_src
+=-=
+#figure([#raw(block: true, lang: "c", theme: none,"if (true) {}")]) #label("org0000000")
+=-=-=
+
+Name: Colors of a theme
+
+=-=
+#+BIND: org-typst-src-apply-theme-color t
+
+#+ATTR_TYPST: :theme theme.xml
+#+begin_src c
+if (true) {}
+#+end_src
+=-=
+#figure([#block(fill: rgb(34, 34, 34), inset: 4pt)[#text(fill: rgb(255, 0, 149))[#raw(block: true, lang: "c", theme: sys.inputs.file-0,"if (true) {}")]]]) #label("org0000000")
+=-=-=
+
+Name: Highlighting of Emacs
+Code: (lambda () (set-face-foreground 'font-lock-builtin-face "pink") (org-typst-test--transform))
+
+=-=
+#+ATTR_TYPST: :engrave t
+#+begin_src sh
+echo hi
+#+end_src
+=-=
+#{ show raw.line: it => { 
+if it.number == 1 { 
+[#text(fill: rgb(255, 192, 203),weight: "bold","echo")]
+" hi" } } 
+[#figure([#raw(block: true, lang: "sh", "echo hi")]) #label("org0000000")] }
+=-=-=

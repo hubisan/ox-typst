@@ -1,6 +1,0 @@
-#+BEGIN_VERSE
-A *bold* line
-  (indented)
-
-; last
-#+END_VERSE

@@ -1,0 +1,82 @@
+Name: All headlines
+
+=-=
+#+TOC: headlines
+* One
+=-=
+#outline(title: none)
+#heading(level: 1)[One] #label("org0000000")
+=-=-=
+
+Name: Up to a level
+
+=-=
+#+TOC: headlines 2
+* One
+=-=
+#outline(title: none, depth: 2)
+#heading(level: 1)[One] #label("org0000000")
+=-=-=
+
+Name: Only the current headline
+
+=-=
+* One
+** Two
+#+TOC: headlines 1 local
+*** Three
+*** Four
+* Five
+=-=
+#heading(level: 1)[One] #label("org0000009")
+#heading(level: 2)[Two] #label("org0000006")
+#context {
+  let before = query(
+    selector(heading).before(here(), inclusive: true),
+  )
+  let elm = before.pop()
+  let after_elements = query(
+    heading.where(outlined: true).after(here(), inclusive: true),
+  )
+  let next_maybe = after_elements.find(it => it.level <= elm.level)
+  let next = if next_maybe == none {
+    after_elements.pop()
+  } else {
+    next_maybe
+  }
+  outline(
+    title: none,
+    depth: 3,
+    target: heading.where(outlined: true).after(
+      elm.location(),
+      inclusive: false,
+    ).and(
+      heading.where(outlined: true).before(
+        next.location(),
+        inclusive: next_maybe == none,
+      ),
+    ),
+  )
+}
+#heading(level: 3)[Three] #label("org0000000")
+#heading(level: 3)[Four] #label("org0000003")
+#heading(level: 1)[Five] #label("org000000c")
+=-=-=
+
+Name: Figures, tables and code
+
+=-=
+#+TOC: figures
+#+TOC: tables
+#+TOC: listings
+
+#+CAPTION[Short]: Table
+| a |
+=-=
+#outline(title: none, target: figure.where(kind: image))
+#outline(title: none, target: figure.where(kind: table))
+#outline(title: none, target: figure.where(kind: raw))
+
+#figure([#table(columns: 1, align: (left, ), [a],
+)], caption: [Table]) #label("org0000000")
+=-=-=

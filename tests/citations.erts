@@ -1,0 +1,60 @@
+Name: Citation
+
+=-=
+#+BIBLIOGRAPHY: a.bib
+#+CITE_EXPORT: typst apa
+
+One [cite:@doe], two [cite:@doe;@key:1] and a page [cite:@doe p. 5].
+
+#+PRINT_BIBLIOGRAPHY:
+=-=
+One #cite(label("doe")), two #cite(label("doe"))#cite(label("key:1")) and a page #cite(label("doe"), supplement: [p. 5]).
+
+#bibliography(style: "apa", (sys.inputs.file-0))
+=-=-=
+
+Name: Styles
+
+=-=
+#+BIBLIOGRAPHY: a.bib
+#+CITE_EXPORT: typst apa
+
+[cite/text:@doe] [cite/author:@doe] [cite/noauthor:@doe] [cite/nocite:@doe] [cite/unknown:@doe]
+
+#+PRINT_BIBLIOGRAPHY:
+=-=
+#cite(label("doe"), form: "prose") #cite(label("doe"), form: "author") #cite(label("doe"), form: "year") #cite(label("doe"), form: none) #cite(label("doe"), form: "normal")
+
+#bibliography(style: "apa", (sys.inputs.file-0))
+=-=-=
+
+Name: Text around the keys
+
+=-=
+#+BIBLIOGRAPHY: a.bib
+#+CITE_EXPORT: typst apa
+
+[cite:see @doe p. 5; also @key:1 *bold*] and [cite:common; pre @doe; end].
+
+#+PRINT_BIBLIOGRAPHY:
+=-=
+see #cite(label("doe"), supplement: [p. 5]) also #cite(label("key:1"), supplement: [#text(weight: "bold", [bold])]) and common pre #cite(label("doe")) end.
+
+#bibliography(style: "apa", (sys.inputs.file-0))
+=-=-=
+
+Name: Title and several bibliographies
+
+=-=
+#+BIBLIOGRAPHY: a.bib
+#+BIBLIOGRAPHY: b.bib
+#+CITE_EXPORT: typst apa
+
+[cite:@doe] [cite:@other]
+
+#+PRINT_BIBLIOGRAPHY: :title "Read more"
+=-=
+#cite(label("doe")) #cite(label("other"))
+
+#bibliography(style: "apa", title: "Read more", (sys.inputs.file-0, sys.inputs.file-1))
+=-=-=

@@ -1,175 +1,195 @@
-;; -*- lexical-binding: t -*-
-(require 'vc-git)
+;;; test.el --- Tests of ox-typst  -*- lexical-binding: t -*-
+
+;;; Commentary:
+
+;;   emacs --batch -l tests/test.el -f ert-run-tests-batch-and-exit
+;;
+;; The .erts files contain small Org snippets and the Typst code they are
+;; exported to, see the Info node `(ert) erts files'.  If Typst is installed,
+;; every snippet is also compiled as a whole document.  The files used by the
+;; snippets are in the directory files.
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'ert)
 (require 'org-inlinetask)
 
-(when (not (interactive-p))
-  (set-face-foreground 'font-lock-builtin-face "pink"))
+(defconst org-typst-test--directory
+  (file-name-directory (or load-file-name buffer-file-name)))
 
-(load (file-name-concat (vc-git-root default-directory) "ox-typst.el"))
+(load (expand-file-name "../ox-typst.el" org-typst-test--directory))
 
-;; Required by math tests
-(setq org-export-allow-bind-keywords t)
+;;;; Snippets
 
-(defvar org-typst-test--tests-failed 0)
-(defvar org-typst-test--tests-skipped 0)
-(defvar org-typst-test--tests-succeeded 0)
-(defvar org-typst-test--report-buffer "*REPORT EXPORT*")
-
-(defun org-export-deterministic-reference (references)
+(defun org-typst-test--reference (references)
+  "Return a new reference that is not in REFERENCES and always the same."
   (let ((new (length references)))
-    (while (rassq new references) (setq new (+ new 1)))
+    (while (rassq new references) (setq new (1+ new)))
     new))
 
-(advice-add #'org-export-new-reference :override #'org-export-deterministic-reference)
+(defun org-typst-test--export (part subtree)
+  "Export the current buffer and return PART of the Typst code.
+See `org-typst-test--transform' for PART and SUBTREE."
+  (setq org-typst--file-paths nil)
+  ;; Org 9.7 and 9.8 differ in the number of empty lines after some elements.
+  (replace-regexp-in-string
+   "\n\n\n+" "\n\n"
+   (string-trim (org-export-as 'typst subtree nil (not part)))))
 
-(defun org-typst-test-generate ()
-  (interactive)
-  (let* ((base-dir (vc-git-root default-directory))
-         (test-dir (concat base-dir "tests/")))
-    (dolist (org-file (directory-files-recursively test-dir "\\.org$"))
-      ;; Only generate Typst files if they already exist, adding new test cases
-      ;; must be done manually
-      (when (file-exists-p (format "%s.typ" (file-name-sans-extension org-file)))
+(defun org-typst-test--changes (old new)
+  "Return the lines which are only in OLD or NEW, marked with - and +."
+  (let ((old (split-string old "\n"))
+        (new (split-string new "\n")))
+    (string-join
+     (append (seq-map (apply-partially #'concat "- ") (seq-difference old new))
+             (seq-map (apply-partially #'concat "+ ") (seq-difference new old)))
+     "\n")))
+
+(defun org-typst-test--transform (&optional part subtree)
+  "Replace the Org snippet in the current buffer with its Typst code.
+PART is nil for the content only, `all' for the whole document and `changes'
+for the lines that differ from the export of an empty document.  With SUBTREE
+non-nil export only the first headline."
+  (let* ((dir (make-temp-file "ox-typst" t))
+         (files (expand-file-name "files" dir))
+         (snippet (buffer-string))
+         (org-export-allow-bind-keywords t)
+         (org-id-locations-file (expand-file-name "ids" dir))
+         ;; Independent of the user running the tests.
+         (user-full-name "")
+         typst)
+    (copy-directory (expand-file-name "files" org-typst-test--directory) files)
+    (unwind-protect
+        (with-current-buffer
+            (find-file-noselect (expand-file-name "a.org" files))
+          (unwind-protect
+              (cl-letf (((symbol-function 'org-export-new-reference)
+                         #'org-typst-test--reference))
+                (let ((empty (when (eq part 'changes)
+                               (org-typst-test--export part nil))))
+                  (insert snippet)
+                  (goto-char (point-min))
+                  (setq typst (org-typst-test--export part subtree))
+                  (when empty
+                    (setq typst (org-typst-test--changes empty typst))))
+                (when (executable-find "typst")
+                  (org-typst-test--compile
+                   (org-typst-export-to-typst nil subtree))))
+            (set-buffer-modified-p nil)
+            (kill-buffer)))
+      (delete-directory dir t))
+    (erase-buffer)
+    (insert typst "\n")))
+
+(defun org-typst-test--compile (file)
+  "Compile FILE, an error of Typst lets the test fail."
+  (condition-case nil
+      (let ((inhibit-message t))
+        (org-typst-compile file))
+    (error (ert-fail (with-current-buffer "*Org PDF Typst Output*"
+                       (buffer-string))))))
+
+(dolist (file (directory-files org-typst-test--directory t "\\.erts\\'"))
+  (eval `(ert-deftest ,(intern (concat "org-typst-" (file-name-base file))) ()
+           (ert-test-erts-file ,file #'org-typst-test--transform))
+        t))
+
+;;;; Commands
+
+(ert-deftest org-typst-export-as-typst ()
+  (with-temp-buffer
+    (insert "Hello")
+    (org-mode)
+    (save-window-excursion
+      (org-typst-export-as-typst nil nil nil t))
+    (with-current-buffer org-typst-export-buffer-name
+      (should (equal (string-trim (buffer-string)) "Hello"))
+      (kill-buffer))))
+
+(defun org-typst-test--save (content process &optional setup)
+  "Save a document with CONTENT and return the files created next to it.
+PROCESS is the value of `org-typst-process'.  SETUP is called before saving.
+Return a list with the exported Typst code and whether the PDF exists."
+  (let* ((dir (make-temp-file "ox-typst" t))
+         (org-file (expand-file-name "a.org" dir))
+         (org-typst-process process))
+    (unwind-protect
         (with-current-buffer (find-file-noselect org-file)
-          (org-typst-export-to-typst))))))
+          (org-typst-auto-export-mode)
+          (insert content)
+          (when setup (funcall setup))
+          (save-buffer)
+          (while (process-live-p org-typst--auto-export-process)
+            (accept-process-output org-typst--auto-export-process 0.1))
+          ;; Run the sentinel.
+          (accept-process-output nil 0.1)
+          (prog1 (list (let ((file (expand-file-name "a.typ" dir)))
+                         (when (file-exists-p file)
+                           (with-temp-buffer
+                             (insert-file-contents file)
+                             (buffer-string))))
+                       (file-exists-p (expand-file-name "a.pdf" dir)))
+            (kill-buffer)))
+      (delete-directory dir t))))
 
-(defun org-typst-test--report-line (prefix status suffix &optional fn)
-  (let ((status-text (concat "["
-                             (cond ((eq status 'success) "PASS")
-                                   ((eq status 'skip) "SKIP")
-                                   ((eq status 'fail) "FAIL"))
-                             "]"))
-        (color (cond ((eq status 'success) "green")
-                     ((eq status 'skip) "gray")
-                     ((eq status 'fail) "red"))))
-    (if (not noninteractive)
-        (with-current-buffer (get-buffer-create org-typst-test--report-buffer)
-          (let* ((start (point))
-                 (map (make-sparse-keymap))
-                 (end (progn
-                        (insert prefix)
-                        (insert status-text)
-                        (insert suffix)
-                        (point)))
-                 (ov-line (make-overlay start (1+ end)))
-                 (ov-prefix (make-overlay (+ start (length prefix))
-                                          (+ start (length prefix) (length status-text))))
-                 (action (lambda () (interactive) (funcall fn))))
-            (when fn
-              (define-key map (kbd "RET") action)
-              (define-key map [mouse-2] action))
-            (overlay-put ov-line 'keymap map)
-            (overlay-put ov-prefix 'keymap map)
-            (overlay-put ov-prefix 'face `(:background ,color)))
-          (newline))
-      (princ (concat prefix status-text suffix "\n" (when (and (eq status 'fail) fn)
-                                                      (save-excursion
-                                                        (funcall fn)
-                                                        (buffer-string))))
-                     #'external-debugging-output))))
+;; Stands in for Typst, the root is only added if it is missing.
+(defconst org-typst-test--process
+  "f=\"%s\"; : --root; cp \"$f\" \"${f%%.typ}.pdf\"; :")
 
-(defun org-typst-test--report (test stages)
-  (cl-assert (listp stages))
-  (let* ((status (seq-reduce (lambda (acc stage)
-                               (let ((status (nth 1 stage)))
-                                 (cond ((eq acc 'fail) acc)
-                                       ((eq acc 'skip) (if (eq status 'fail) status acc))
-                                       ((eq acc 'success) status))))
-                             stages 'success)))
-    (cond ((eq status 'fail) (setq org-typst-test--tests-failed (1+ org-typst-test--tests-failed)))
-          ((eq status 'skip) (setq org-typst-test--tests-skipped (1+ org-typst-test--tests-skipped)))
-          ((eq status 'success) (setq org-typst-test--tests-succeeded (1+ org-typst-test--tests-succeeded))))
-    (org-typst-test--report-line "" status (concat " " test) (lambda () (find-file test)))
-    (dolist (stage stages)
-      (let* ((test (nth 0 stage))
-             (status (nth 1 stage))
-             (fn (nth 2 stage)))
-        (org-typst-test--report-line "+ " status (concat " " test) fn))))
-  (if (not noninteractive)
-      (with-current-buffer (get-buffer-create org-typst-test--report-buffer)
-        (goto-char (point-max))
-        (insert "\n"))
-    (princ "\n" #'external-debugging-output)))
+(ert-deftest org-typst-auto-export-enabled ()
+  (pcase-let ((`(,typst ,pdf) (org-typst-test--save
+                               "#+TYPST_AUTO_EXPORT: t\n\nHello\n"
+                               org-typst-test--process)))
+    (should (string-match-p "^Hello" typst))
+    (should-not (string-match-p "AUTO_EXPORT" typst))
+    (should pdf)))
 
-(defun org-typst-test-run-discovered-tests ()
-  (let* ((base-dir (vc-git-root default-directory))
-         (test-dir (concat base-dir "tests/")))
-    (when (not base-dir)
-      (error "Not in a git repository"))
-    (dolist (org-file (directory-files-recursively
-                       test-dir
-                       "\\.org$"
-                       nil
-                       (lambda (dir)
-                         (not (string-equal "custom" (file-name-base dir))))))
-      (org-typst-export-test org-file #'org-typst-export-as-typst))))
+(ert-deftest org-typst-auto-export-disabled ()
+  (dolist (content '("Hello\n" "#+TYPST_AUTO_EXPORT: nil\n\nHello\n"))
+    (should (equal (org-typst-test--save content org-typst-test--process)
+                   '(nil nil)))))
 
-(defun org-typst-export-test (org-file export-fn)
-  (let* ((org-buffer (find-file-noselect org-file))
-         (typst-file (format "%s.typ" (file-name-sans-extension org-file))))
-    (let ((result-transpile
-           (if (not (file-exists-p typst-file))
-               (list 'skip nil)
-             (let* ((typst-new-file (format "%s.new.typ" (file-name-sans-extension org-file)))
-                    (typst-new-buffer (progn (when (get-buffer typst-new-file)
-                                               (kill-buffer typst-new-file))
-                                             (find-file typst-new-file)))
-                    (typst-buffer (find-file-noselect typst-file))
-                    (typst-buffer-content (with-current-buffer typst-buffer
-                                            (buffer-substring-no-properties
-                                             (point-min)
-                                             (point-max)))))
-               (when typst-new-buffer
-                 (with-current-buffer typst-new-buffer)
-                 (erase-buffer))
-               (with-current-buffer org-buffer
-                 ;; NOTE: When exporting subtrees, it is curial to set reset
-                 ;; the buffer position. Otherwise, the export might be
-                 ;; different across runs.
-                 (goto-char (point-min))
-                 (funcall export-fn)
-                 (with-current-buffer typst-new-buffer
-                   (insert-buffer-substring org-typst-export-buffer-name)
-                   (set-buffer-modified-p nil))
-                 (list (if (string= typst-buffer-content
-                                    (with-current-buffer org-typst-export-buffer-name
-                                      (buffer-substring-no-properties (point-min) (point-max))))
-                           'success
-                         'fail)
-                       (lambda () (diff-buffers typst-buffer typst-new-buffer))))))))
-      (org-typst-test--report org-file (list (cons "Transpile to Typst" result-transpile))))))
+(ert-deftest org-typst-auto-export-whole-document ()
+  (pcase-let ((`(,typst ,_) (org-typst-test--save
+                             "#+TYPST_AUTO_EXPORT: t\n\n* First\n\n* Second\n"
+                             org-typst-test--process
+                             (lambda ()
+                               (goto-char (point-max))
+                               (forward-line -1)
+                               (org-narrow-to-subtree)))))
+    (should (string-match-p "First" typst))
+    (should (string-match-p "Second" typst))))
 
-(defun org-typst-test-run ()
-  (interactive)
-  (setq org-typst-test--tests-failed 0)
-  (setq org-typst-test--tests-skipped 0)
-  (setq org-typst-test--tests-succeeded 0)
-  (with-current-buffer (get-buffer-create org-typst-test--report-buffer)
-    (read-only-mode -1)
-    (erase-buffer))
+(ert-deftest org-typst-auto-export-failure ()
+  (org-typst-test--save "#+TYPST_AUTO_EXPORT: t\n" ": --root \"%s\"; exit 1;")
+  (should (get-buffer "*Typst Auto Export: a.org*"))
+  (kill-buffer "*Typst Auto Export: a.org*"))
 
-  (org-typst-test-run-discovered-tests)
+(ert-deftest org-typst-auto-export-remove-typst-file ()
+  (let ((org-typst-remove-typst-file t))
+    (should (equal (org-typst-test--save "#+TYPST_AUTO_EXPORT: t\n"
+                                         org-typst-test--process)
+                   '(nil t)))
+    ;; Kept after an error.
+    (should (car (org-typst-test--save "#+TYPST_AUTO_EXPORT: t\n"
+                                       ": --root \"%s\"; exit 1;")))
+    (kill-buffer "*Typst Auto Export: a.org*")))
 
-  ;; Custom tests:
-  ;; + TEST subtree-export.org
-  (message "%s" (concat (vc-git-root default-directory) "custom/subtree-export.org"))
-  (org-typst-export-test
-   (concat (vc-git-root default-directory) "tests/custom/subtree-export.org")
-   (lambda ()
-     ;; Goto "heading section 2" and export subtree
-     (goto-line 4)
-     (org-typst-export-as-typst nil t)))
+(ert-deftest org-typst-export-to-pdf-remove-typst-file ()
+  (dolist (remove '(nil t))
+    (let* ((dir (make-temp-file "ox-typst" t))
+           (org-typst-remove-typst-file remove)
+           ;; `org-compile-file' expands % in the command.
+           (org-typst-process "touch a.pdf; : --root \"%s\""))
+      (unwind-protect
+          (with-current-buffer
+              (find-file-noselect (expand-file-name "a.org" dir))
+            (insert "Hello\n")
+            (save-buffer)
+            (should (file-exists-p (org-typst-export-to-pdf)))
+            (should (eq (file-exists-p "a.typ") (not remove)))
+            (kill-buffer))
+        (delete-directory dir t)))))
 
-  (switch-to-buffer org-typst-test--report-buffer)
-  (goto-char (point-max))
-  (insert (format "\nTests: %d\nSucceeded: %d\nSkipped: %d\nFailed: %d\n"
-                  (+ org-typst-test--tests-succeeded
-                     org-typst-test--tests-skipped
-                     org-typst-test--tests-failed)
-                  org-typst-test--tests-succeeded
-                  org-typst-test--tests-skipped
-                  org-typst-test--tests-failed))
-  (delete-other-windows)
-  (read-only-mode 1)
-  (when (> org-typst-test--tests-failed 0)
-    (error "Not all tests passed")))
+;;; test.el ends here

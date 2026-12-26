@@ -1,0 +1,62 @@
+Name: Typst syntax
+
+=-=
+Inline $x != y$ and \( a + b \).
+
+\[ a = -2 \]
+
+$$c$$
+
+\begin{equation}
+x = sqrt(b)
+\end{equation}
+=-=
+Inline $x != y$ and $a + b$.
+
+$ a = -2 $
+
+$ c $
+
+$ x = sqrt(b) $
+=-=-=
+
+Name: Without math
+
+=-=
+#+BIND: org-typst-from-latex-fragment nil
+#+BIND: org-typst-from-latex-environment nil
+
+Nothing $x$ here.
+
+\begin{equation}
+x
+\end{equation}
+=-=
+Nothing here.
+=-=-=
+
+Name: LaTeX syntax with Pandoc
+Skip: (not (executable-find "pandoc"))
+
+=-=
+#+BIND: org-typst-from-latex-fragment org-typst-from-latex-with-pandoc
+#+BIND: org-typst-from-latex-environment org-typst-from-latex-with-pandoc
+
+Inline $a^2=b$ and \( \sqrt{b} \).
+
+\begin{equation}
+x=\sqrt{b}
+\end{equation}
+=-=
+Inline $a^2 eq b$ and $sqrt(b)$.
+
+$ x eq sqrt(b) $
+=-=-=
+
+Name: Not math
+
+=-=
+$ 2 * 2 $ and some $ signs.
+=-=
+\u{24} 2 \u{2a} 2 \u{24} and some \u{24} signs.
+=-=-=

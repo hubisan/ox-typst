@@ -1,0 +1,190 @@
+Name: Unordered
+
+=-=
+- one
+- two
+  - nested
+- three
+=-=
+#list(
+list.item[one],
+
+list.item[two
+#list(
+list.item[nested],
+
+)],
+
+list.item[three],
+
+)
+=-=-=
+
+Name: Ordered
+
+=-=
+1. one
+2. two
+   1. nested
+3.
+=-=
+#enum(enum.item[one],
+enum.item[two
+#enum(enum.item[nested],
+)],
+enum.item[],
+)
+=-=-=
+
+Name: Parentheses and start number
+
+=-=
+1) one
+2) two
+
+Text
+
+5. [@5] five
+6. six
+=-=
+#enum(enum.item[one],
+enum.item[two],
+)
+
+Text
+
+#enum(enum.item(5)[five],
+enum.item[six],
+)
+=-=-=
+
+Name: Description
+
+=-=
+- term :: description
+- only a term ::
+- without a term
+=-=
+#terms(terms.item[term][description],
+terms.item[only a term][],
+
+terms.item[][without a term],
+)
+=-=-=
+
+Name: Attributes of an unordered list
+
+=-=
+#+ATTR_TYPST: :tight nil :marker [--] :spacing 2em
+- one
+- two
+=-=
+#list(tight: false, marker: [--], spacing: 2em, 
+list.item[one],
+
+list.item[two],
+
+)
+=-=-=
+
+Name: Attributes of an ordered list
+
+=-=
+#+ATTR_TYPST: :numbering a) :start 3
+1. one
+2. two
+=-=
+#enum(numbering: "a)", start: 3, enum.item[one],
+enum.item[two],
+)
+=-=-=
+
+Name: Attributes of a description list
+
+=-=
+#+ATTR_TYPST: :separator [: ]
+- term :: description
+=-=
+#terms(separator: [: ], terms.item[term][description],
+)
+=-=-=
+
+Name: Checkboxes
+
+=-=
+- [ ] off
+- none
+- [X] on
+- [-] trans
+  - [ ] nested
+=-=
+#list(
+list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))#h(0.2em) off],
+
+list.item[none],
+
+list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "+"))#h(0.2em) on],
+
+list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "-"))#h(0.2em) trans
+#list(
+list.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))#h(0.2em) nested],
+
+)],
+
+)
+=-=-=
+
+Name: Checkboxes in an ordered list
+
+=-=
+1. [X] on
+2. [ ] off
+=-=
+#enum(enum.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "+"))#h(0.2em) on],
+enum.item[#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))#h(0.2em) off],
+)
+=-=-=
+
+Name: Checkboxes inline-plain
+
+=-=
+#+BIND: org-typst-unordered-list-checkbox-rendering inline-plain
+- [ ] off
+- [X] on
+- [-] trans
+=-=
+#list(
+list.item[[ ] off],
+
+list.item[[x] on],
+
+list.item[[-] trans],
+
+)
+=-=-=
+
+Name: Checkboxes inline-raw
+
+=-=
+#+BIND: org-typst-unordered-list-checkbox-rendering inline-raw
+- [ ] off
+- [X] on
+=-=
+#list(
+list.item[#raw("[ ]") off],
+
+list.item[#raw("[x]") on],
+
+)
+=-=-=
+
+Name: Checkboxes marker
+
+=-=
+#+BIND: org-typst-unordered-list-checkbox-rendering marker
+- [ ] off
+- none
+- [X] on
+=-=
+#list(marker: [#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, " "))], list.item[off])#list(list.item[none])#list(marker: [#box(stroke: 0.5pt + rgb(0,0,0), width: 8pt, height: 8pt, align(center, "+"))], list.item[on])
+=-=-=

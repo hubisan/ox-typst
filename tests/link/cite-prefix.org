@@ -1,7 +1,0 @@
-#+BIBLIOGRAPHY: ./cite.bib
-#+CITE_EXPORT: typst apa
-
-Text [cite:see @OTHER p. 5; also @DUMMY:1 *bold*] and
-[cite:common; pre @OTHER; end].
-
-#+print_bibliography:

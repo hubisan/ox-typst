@@ -1,0 +1,127 @@
+Name: Emphasis
+
+=-=
+*bold* /italic/ _underlined_ +deleted+ =verbatim= ~code~
+=-=
+#text(weight: "bold", [bold]) #emph[italic] #underline[underlined] #strike[deleted] #raw("verbatim") #raw(block: false, "code")
+=-=-=
+
+Name: Text after markup is not an argument
+
+=-=
+*bold*; x^{2}(y) H_{2}.x _underlined_[1]
+=-=
+#text(weight: "bold", [bold])\u{3b} x#super[2]\u{28}y) H#sub[2]\u{2e}x #underline[underlined]\u{5b}1\u{5d}
+=-=-=
+
+Name: Special characters
+
+=-=
+Brackets ] and [, #1, a tilde ~, a dollar $, a backslash \ and "quotes".
+
+A path like C:\temp\new, a_b and a*b.
+=-=
+Brackets \u{5d} and \u{5b}, \u{23}1, a tilde \u{7e}, a dollar \u{24}, a backslash \u{5c} and \u{22}quotes\u{22}.
+
+A path like C:\u{5c}temp\u{5c}new, a#sub[b] and a\u{2a}b.
+=-=-=
+
+Name: Characters with a meaning at the start of a line
+
+=-=
+= no heading
+
+/ no: term
+=-=
+\u{3d} no heading
+
+\u{2f} no: term
+=-=-=
+
+Name: Entities
+
+=-=
+1\cent 100\euro \alpha{}x a\_  b
+=-=
+1\u{a2} 100\u{20ac} \u{3b1}x a\u{2002}\u{2002}b
+=-=-=
+
+Name: Special strings
+
+=-=
+Pages 3--5 --- soft\-hyphen ...
+=-=
+Pages 3–5 — soft­hyphen ...
+=-=-=
+
+Name: Without special strings
+
+=-=
+#+OPTIONS: -:nil
+
+Pages 3--5 --- soft\-hyphen ...
+=-=
+Pages 3\u{2d}\u{2d}5 \u{2d}\u{2d}\u{2d} soft\u{5c}\u{2d}hyphen \u{2e}\u{2e}\u{2e}
+=-=-=
+
+Name: Smart quotes
+
+=-=
+#+OPTIONS: ':t
+
+"Double" and 'single', it's "isn't".
+=-=
+"Double" and 'single', it's "isn't".
+=-=-=
+
+Name: Line breaks
+
+=-=
+one \\
+two \\
+\\
+three
+=-=
+one #linebreak()
+two #linebreak()
+#linebreak()
+three
+=-=-=
+
+Name: Horizontal rule
+
+=-=
+above
+
+-----
+
+below
+=-=
+above
+
+#line(length: 100%)
+
+below
+=-=-=
+
+Name: Footnotes
+
+=-=
+Defined below [fn:a], inline [fn:: with *markup*] and named [fn:b: once #1], again [fn:b].
+
+[fn:a] The =definition=.
+=-=
+Defined below #footnote(label("a")), inline #footnote[ with #text(weight: "bold", [markup])] and named #footnote[ once \u{23}1] #label("b"), again #footnote(label("b")).
+
+#hide[#footnote[The #raw("definition").] #label("a")]
+=-=-=
+
+Name: Export snippet in a macro
+
+=-=
+#+MACRO: blue @@typst:#text(fill: blue)[$1]@@
+
+A {{{blue(word)}}} and @@html:<b>nothing</b>@@.
+=-=
+A #text(fill: blue)[word] and .
+=-=-=

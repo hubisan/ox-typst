@@ -1,3 +1,0 @@
-* File Links
-
-The bibliography is [[./cite.typ]], this shouldn't be treated as an image.

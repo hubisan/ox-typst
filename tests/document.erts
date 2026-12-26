@@ -1,0 +1,179 @@
+Name: Everything
+Code: (lambda () (org-typst-test--transform 'all))
+
+=-=
+Text
+=-=
+#let _ = ```typ
+exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
+⁠```
+#set text(lang: "en")
+#set heading(numbering: "1.")
+#show figure.where(kind: table): set block(breakable: true)
+#show figure.where(kind: raw): set block(breakable: true)
+#show link: set text(fill: blue, weight: 700)
+#show link: underline
+#outline()
+Text
+=-=-=
+
+Name: Title block
+Code: (lambda () (org-typst-test--transform 'changes))
+
+=-=
+#+TITLE: My /title/ [1] "a"
+#+SUBTITLE: Sub_title
+#+AUTHOR: Anna & Bob
+#+DATE: 26. December 2026
+
+Text
+=-=
++ #set document(title: [My #emph[title] \u{5b}1\u{5d} \u{22}a\u{22}], author: "Anna & Bob")
++ #align(center, block(below: 2em)[#text(size: 1.8em, weight: "bold", [My #emph[title] \u{5b}1\u{5d} \u{22}a\u{22}])#parbreak()
++ #text(size: 1.3em, [Sub#sub[title]])#parbreak()
++ Anna & Bob#parbreak()
++ 26\u{2e} December 2026])
++ Text
+=-=-=
+
+Name: Date as a timestamp
+
+=-=
+#+TITLE: Title
+#+DATE: <2026-12-26 Sat>
+=-=
++ #set document(title: [Title], date: datetime(year: 2026, month: 12, day: 26))
++ #align(center, block(below: 2em)[#text(size: 1.8em, weight: "bold", [Title])#parbreak()
++ #datetime(year: 2026, month: 12, day: 26).display()])
+=-=-=
+
+Name: Without title block
+
+=-=
+#+TITLE: Only metadata
+#+AUTHOR: Anna
+#+OPTIONS: title:nil toc:nil
+=-=
+- #outline()
++ #set document(title: [Only metadata], author: "Anna")
+=-=-=
+
+Name: Without a title
+
+=-=
+#+SUBTITLE: Sub
+#+AUTHOR: Anna
+#+OPTIONS: toc:nil
+=-=
+- #outline()
++ #set document(author: "Anna")
+=-=-=
+
+Name: Email
+
+=-=
+#+TITLE: Title
+#+AUTHOR: Anna
+#+EMAIL: anna@example.org
+#+OPTIONS: email:t toc:nil
+=-=
+- #outline()
++ #set document(title: [Title], author: "Anna <anna@example.org>")
++ #align(center, block(below: 2em)[#text(size: 1.8em, weight: "bold", [Title])#parbreak()
++ Anna])
+=-=-=
+
+Name: Language and depth of the contents
+
+=-=
+#+LANGUAGE: de
+#+OPTIONS: toc:2
+=-=
+- #set text(lang: "en")
+- #outline()
++ #set text(lang: "de")
++ #outline(depth: 2)
+=-=-=
+
+Name: Header
+
+=-=
+#+TYPST_HEADER: #set page(paper: "a5")
+#+TYPST_HEADER: #set text(size: 10pt)
+=-=
+- #show link: set text(fill: blue, weight: 700)
+- #show link: underline
++ #set page(paper: "a5")
++ #set text(size: 10pt)
+=-=-=
+
+Name: Header for all documents
+
+=-=
+#+BIND: org-typst-default-header "#set text(size: 10pt)"
+=-=
+- #show link: set text(fill: blue, weight: 700)
+- #show link: underline
++ #set text(size: 10pt)
+=-=-=
+
+Name: Heading numbering
+
+=-=
+#+BIND: org-typst-heading-numbering "1.1"
+* One
+=-=
+- #set heading(numbering: "1.")
++ #set heading(numbering: "1.1")
++ #heading(level: 1)[One] #label("org0000000")
+=-=-=
+
+Name: Heading numbering left to a template
+
+=-=
+#+BIND: org-typst-heading-numbering nil
+* One
+=-=
+- #set heading(numbering: "1.")
++ #heading(level: 1)[One] #label("org0000000")
+=-=-=
+
+Name: Root in the command
+
+=-=
+#+BIND: org-typst-process "typst c --root . \"%s\""
+Text
+=-=
+- exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./"
++ exec typst c --root . "$0"
++ Text
+=-=-=
+
+Name: Included file
+
+=-=
+#+INCLUDE: "rules.typ" export typst
+=-=
++ #set text(fill: blue)
+=-=-=
+
+Name: Subtree
+Code: (lambda () (org-typst-test--transform 'changes t))
+
+=-=
+* Title
+:PROPERTIES:
+:EXPORT_OPTIONS: toc:nil
+:END:
+
+Text
+
+** Section
+* Other
+=-=
+- #outline()
++ #set document(title: [Title])
++ #align(center, block(below: 2em)[#text(size: 1.8em, weight: "bold", [Title])])
++ Text
++ #heading(level: 1)[Section] #label("org0000000")
+=-=-=

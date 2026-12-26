@@ -1,8 +1,0 @@
-#+title: Mein /Titel/ [1]
-#+subtitle: Unter_titel
-#+author: Anna & Bob
-#+date: 26. Dezember 2026
-#+options: toc:t
-
-* Kapitel
-Text

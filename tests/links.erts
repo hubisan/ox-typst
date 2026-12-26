@@ -1,0 +1,157 @@
+Name: Web
+
+=-=
+[[https://example.org][Name]], [[https://example.org]] and https://example.org.
+=-=
+#link("https://example.org")[Name], #link("https://example.org") and #link("https://example.org").
+=-=-=
+
+Name: File
+
+=-=
+[[./notes.txt]]
+=-=
+#link("./notes.txt")
+=-=-=
+
+Name: Headlines
+
+=-=
+* First
+
+[[*First]], [[*Second]], [[#id]], [[#id][with name]] and [[*Third]].
+
+* Second
+:PROPERTIES:
+:CUSTOM_ID: id
+:END:
+
+* Third
+:PROPERTIES:
+:UNNUMBERED: t
+:END:
+=-=
+#heading(level: 1)[First] #label("org0000000")
+#ref(label("org0000000")), #ref(label("org0000003")), #ref(label("org0000003")), #link(label("org0000003"))[with name] and #link(label("org0000006"))[Third].
+#heading(level: 1)[Second] #label("org0000003")
+#heading(level: 1, outlined: false, numbering: none)[Third] #label("org0000006")
+=-=-=
+
+Name: Headlines without numbers
+
+=-=
+#+BIND: org-typst-heading-numbering none
+* First
+
+[[*First]]
+=-=
+#heading(level: 1)[First] #label("org0000000")
+#link(label("org0000000"))[First]
+=-=-=
+
+Name: Targets
+
+=-=
+* Section <<one>>
+
+<<two>> Start of a paragraph, [[one]], [[two]] and [[two][with name]].
+
+* Unnumbered
+:PROPERTIES:
+:UNNUMBERED: t
+:END:
+
+A <<three>> target, [[three]].
+=-=
+#heading(level: 1)[Section #metadata(none)] #label("org0000002")
+#metadata(none) #label("org0000000") Start of a paragraph, #ref(label("org0000002")), #link(label("org0000000"))[1] and #link(label("org0000000"))[with name].
+#heading(level: 1, outlined: false, numbering: none)[Unnumbered] #label("org0000009")
+A #metadata(none) #label("org0000007") target, #link(label("org0000007"))[three].
+=-=-=
+
+Name: Radio targets
+
+=-=
+* <<<Radio>>>
+
+See Radio and <<<this>>>.
+
+See this.
+=-=
+#heading(level: 1)[Radio] #label("org0000000")
+See #link(label("org0000000"))[Radio] and this #label("org0000003").
+
+See #link(label("org0000003"))[this].
+=-=-=
+
+Name: Named elements
+
+=-=
+#+NAME: quote
+#+begin_quote
+Text
+#+end_quote
+
+#+NAME: verse
+#+CAPTION: Verse
+#+begin_verse
+Text
+#+end_verse
+
+#+NAME: code
+#+begin_src c
+int a;
+#+end_src
+
+#+NAME: center
+#+begin_center
+Text
+#+end_center
+
+#+NAME: note
+#+begin_note
+Text
+#+end_note
+
+#+NAME: paragraph
+Text
+
+#+NAME: list
+- item
+
+#+NAME: fixed
+: Text
+
+[[quote]] [[verse]] [[code]] [[center]] [[note]] [[paragraph]] [[list]] [[fixed]]
+=-=
+#metadata(none) #label("org0000000")
+#quote(block: true)[Text
+]
+
+#figure([#set align(left)
+#block[Text]], caption: [Verse]) #label("org0000002")
+
+#figure([#raw(block: true, lang: "c", "int a;")]) #label("org0000004")
+
+#metadata(none) #label("org0000006")
+#align(center)[Text
+]
+
+#metadata(none) #label("org0000008")
+#block[Text
+]
+
+#metadata(none) #label("org000000a")
+Text
+
+#metadata(none) #label("org000000c")
+#list(
+list.item[item],
+
+)
+
+#metadata(none) #label("org000000e")
+#raw(block: false, "Text")
+
+#link(label("org0000000"))[quote] #ref(label("org0000002")) #ref(label("org0000004")) #link(label("org0000006"))[center] #link(label("org0000008"))[note] #link(label("org000000a"))[paragraph] #link(label("org000000c"))[list] #link(label("org000000e"))[fixed]
+=-=-=

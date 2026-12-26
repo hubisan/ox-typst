@@ -1,0 +1,104 @@
+Name: Header
+
+=-=
+| A | B |
+|---+---|
+| a | 1 |
+| b | 2 |
+=-=
+#figure([#table(columns: 2, align: (left, right, ), table.header([A],[B],),
+table.hline(),
+[a],[1],
+[b],[2],
+)]) #label("org0000000")
+=-=-=
+
+Name: Without header
+
+=-=
+| a | b |
+| c | d |
+=-=
+#figure([#table(columns: 2, align: (left, left, ), [a],[b],
+[c],[d],
+)]) #label("org0000000")
+=-=-=
+
+Name: Rules and alignment
+
+=-=
+| Name | Center | N |
+|------+--------+---|
+|      | <c>    |   |
+| a    | x      | 1 |
+|------+--------+---|
+| b    | y      | 2 |
+|------+--------+---|
+=-=
+#figure([#table(columns: 3, align: (left, center, right, ), table.header([Name],[Center],[N],),
+table.hline(),
+[a],[x],[1],
+table.hline(),
+[b],[y],[2],
+table.hline(),
+)]) #label("org0000000")
+=-=-=
+
+Name: Caption, attributes and a link
+
+=-=
+#+NAME: t
+#+CAPTION: Special a_b #x ]
+#+ATTR_TYPST: :stroke none :columns (1fr, auto)
+| a | b |
+
+[[t]]
+=-=
+#figure([#table(columns: (1fr, auto), align: (left, left, ), stroke: none, [a],[b],
+)], caption: [Special a#sub[b] \u{23}x \u{5d}]) #label("org0000000")
+
+#ref(label("org0000000"))
+=-=-=
+
+Name: Content of cells
+
+=-=
+| =#A= | *b* | 2. cell | 3.5 |
+=-=
+#figure([#table(columns: 4, align: (left, left, left, right, ), [#raw("#A")],[#text(weight: "bold", [b])],[2\u{2e} cell],[3.5],
+)]) #label("org0000000")
+=-=-=
+
+Name: Special rows and columns
+
+=-=
+|---+---|
+| / | < |
+| # | h |
+|---+---|
+| # | 1 |
+=-=
+#figure([#table(columns: 1, align: (right, ), table.hline(),
+table.header([h],),
+table.hline(),
+[1],
+)]) #label("org0000000")
+=-=-=
+
+Name: table.el
+
+=-=
+#+CAPTION: Merged
++-----+-----+
+| a_b | b   |
+| 2   |     |
++-----+-----+
+| both      |
++-----+-----+
+=-=
+#figure([#table(columns: 2, align: left, table.cell(colspan: 1, rowspan: 1)[a\u{5f}b  
+       2],
+table.cell(colspan: 1, rowspan: 1)[b],
+table.cell(colspan: 2, rowspan: 1)[both],
+)], caption: [Merged]) #label("org0000000")
+=-=-=

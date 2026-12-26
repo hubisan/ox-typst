@@ -1,0 +1,209 @@
+Name: Typst code
+
+=-=
+#+TYPST: #set text(size: 10pt)
+#+begin_export typst
+#set page(paper: "a5")
+#+end_export
+#+begin_export html
+<b>
+#+end_export
+=-=
+#set text(size: 10pt)
+#set page(paper: "a5")
+=-=-=
+
+Name: Center
+
+=-=
+#+begin_center
+Middle
+#+end_center
+=-=
+#align(center)[Middle
+]
+=-=-=
+
+Name: Quote
+
+=-=
+#+begin_quote
+One
+#+end_quote
+
+#+ATTR_TYPST: :author Albert "E"
+#+begin_quote
+Two
+#+end_quote
+=-=
+#quote(block: true)[One
+]
+
+#quote(block: true, attribution: "Albert \u{22}E\u{22}")[Two
+]
+=-=-=
+
+Name: Verse
+
+=-=
+#+begin_verse
+A *bold* line
+  (indented)
+
+; last
+#+end_verse
+=-=
+#block[A #text(weight: "bold", [bold]) line#linebreak()
+#h(1.0em);(indented)#linebreak()
+#linebreak()
+; last]
+=-=-=
+
+Name: Verse with a caption
+
+=-=
+#+CAPTION: Poem
+#+begin_verse
+line
+#+end_verse
+=-=
+#figure([#set align(left)
+#block[line]], caption: [Poem]) #label("org0000000")
+=-=-=
+
+Name: Special block
+
+=-=
+#+begin_note
+Text
+
+- item
+#+end_note
+=-=
+#block[Text
+
+#list(
+list.item[item],
+
+)
+]
+=-=-=
+
+Name: Special block with attributes
+
+=-=
+#+ATTR_TYPST: :fill red :inset 8pt :breakable nil
+#+begin_box
+Red
+#+end_box
+=-=
+#block(breakable: false, fill: red, inset: 8pt)[Red
+]
+=-=-=
+
+Name: Special block with a function
+
+=-=
+#+TYPST: #let caution(title: none, body) = block[*#title* #body]
+#+ATTR_TYPST: :function caution :arguments title: [Hey],
+#+begin_warning
+Text
+#+end_warning
+=-=
+#let caution(title: none, body) = block[*#title* #body]
+#caution(title: [Hey],)[Text
+]
+=-=-=
+
+Name: Function for all special blocks of a type
+
+=-=
+#+BIND: org-typst-special-block-functions (("warning" . "caution"))
+#+TYPST: #let caution(body) = block(body)
+#+begin_warning
+Text
+#+end_warning
+#+begin_note
+Text
+#+end_note
+=-=
+#let caution(body) = block(body)
+#caution[Text
+]
+#block[Text
+]
+=-=-=
+
+Name: Special block with a caption
+
+=-=
+#+CAPTION: Note
+#+begin_note
+Text
+#+end_note
+=-=
+#figure([#set align(left)
+#block[Text
+]], caption: [Note]) #label("org0000000")
+=-=-=
+
+Name: Example and fixed width
+
+=-=
+#+begin_example
+    indented
+  "quoted" \n
+#+end_example
+
+: fixed
+
+: two
+: lines
+=-=
+#figure([#raw(block: true, "  indented
+\u{22}quoted\u{22} \\n")]) #label("org0000000")
+
+#raw(block: false, "fixed")
+
+#raw(block: false, "two
+lines")
+=-=-=
+
+Name: Drawers and properties
+
+=-=
+* Headline
+:PROPERTIES:
+:FOO: hidden
+:END:
+:NOTES:
+Inside the drawer
+:END:
+=-=
+#heading(level: 1)[Headline] #label("org0000001")
+Inside the drawer
+ #label("org0000000")
+=-=-=
+
+Name: Dynamic block
+
+=-=
+#+BEGIN: name
+Content
+#+END:
+=-=
+Content
+=-=-=
+
+Name: Inlinetask
+
+=-=
+*************** TODO small task
+DEADLINE: <2009-03-30 Mon>
+Text
+*************** END
+=-=
+#block(width: 100%, stroke: 0.5pt, inset: 0.6em)[#text(weight: "bold", [TODO]) small task#parbreak()
+Text
+ #label("org0000000")]
+=-=-=

@@ -1,3 +1,0 @@
-#+OPTIONS: -:nil
-
-Pages 3--5 ...
