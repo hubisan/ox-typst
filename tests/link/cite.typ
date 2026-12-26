@@ -3,6 +3,8 @@ exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./" --input file-0
 ⁠```
 #set text(lang: "en")
 #set heading(numbering: "1.")
+#show figure.where(kind: table): set block(breakable: true)
+#show figure.where(kind: raw): set block(breakable: true)
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()
@@ -11,10 +13,10 @@ exec typst c "$0" --root "$(readlink -f "$0" | xargs dirname)/./" --input file-0
 There are many ways to cite something. Here is a single cite #cite(label("OTHER")). It
 is also possible to cite two times in a single element #cite(label("OTHER"))#cite(label("DUMMY:1")).
 We can also change the style of a single cite #cite(label("OTHER"), form: "year").
-Or add a suffix to the cite, like a page or paragraph #cite(label("DUMMY:1"), supplement: "p. 233").
+Or add a suffix to the cite, like a page or paragraph #cite(label("DUMMY:1"), supplement: [p. 233]).
 
 It is also possible to use all features at the same time or mix them
-#cite(label("OTHER"), form: "prose")#cite(label("DUMMY:1"), supplement: "p. 1337", form: "prose").
+#cite(label("OTHER"), form: "prose")#cite(label("DUMMY:1"), supplement: [p. 1337], form: "prose").
 #heading(level: 2)[Cite Styles] #label("org0000000")
 We map the style of Emacs to Typst:
 #list(
