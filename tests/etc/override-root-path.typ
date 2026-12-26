@@ -3,6 +3,8 @@ exec typst c --root .                                  $0
 ⁠```
 #set text(lang: "en")
 #set heading(numbering: "1.")
+#show figure.where(kind: table): set block(breakable: true)
+#show figure.where(kind: raw): set block(breakable: true)
 #show link: set text(fill: blue, weight: 700)
 #show link: underline
 #outline()

@@ -31,6 +31,11 @@
 
 (require 'ox)
 (require 'org-element)
+(require 'dom)
+
+(declare-function table-recognize "table" (&optional arg))
+(declare-function table-generate-source "table"
+                  (language &optional dest-buffer caption))
 
 ;; Variables
 
@@ -334,8 +339,8 @@ INFO is the export state."
 (defun org-typst-bold (_bold contents _info)
   (format "#text(weight: \"bold\", [%s])" contents))
 
-(defun org-typst-center-block (_center-block contents _info)
-  (format "#align(center)[%s]" contents))
+(defun org-typst-center-block (center-block contents info)
+  (org-typst--anchor (format "#align(center)[%s]" contents) center-block info))
 
 (defun org-typst-clock (clock _contents info)
   (let ((timestamp (org-element-property :value clock))
@@ -381,7 +386,9 @@ INFO is the export state."
     (org-element-property :value export-snippet)))
 
 (defun org-typst-fixed-width (fixed-width _contents info)
-  (org-typst--raw (org-element-property :value fixed-width) fixed-width info))
+  (org-typst--anchor
+   (org-typst--raw (org-element-property :value fixed-width) fixed-width info)
+   fixed-width info))
 
 (defun org-typst-footnote-definition (footnote-definition contents _info)
   (format "#hide[#footnote[%s] #label(%s)]"
@@ -573,8 +580,11 @@ enclosing #list() with the marker is built by `org-typst-plain-list'."
     (concat (org-element-property :key node-property) ":"
             (when value (concat " " value)))))
 
-(defun org-typst-paragraph (_paragraph contents _info)
-  contents)
+(defun org-typst-paragraph (paragraph contents info)
+  ;; An image has already the label of the paragraph.
+  (if (org-typst--image-paragraph-p paragraph info)
+      contents
+    (org-typst--anchor contents paragraph info)))
 
 (defun org-typst-plain-list (plain-list contents info)
   "Transcode a PLAIN-LIST element from Org to Typst.
@@ -593,35 +603,48 @@ Unordered lists are handled according to
             ('ordered '(:tight :numbering :start :full :reversed :indent
                                :body-indent :spacing :number-align))
             (_ '(:tight :separator :indent :hanging-indent :spacing))))))
-    (pcase (org-element-property :type plain-list)
-      ('unordered
-       (if (not (eq org-typst-unordered-list-checkbox-rendering 'marker))
-           (format "#list(%s\n%s\n)"
-                   arguments
-                   (mapconcat (lambda (item)
-                                (org-export-data item info))
-                              (org-element-contents plain-list)
-                              "\n"))
-         (mapconcat
-          (lambda (item)
-            (when (eq (car item) 'item)
-              (let ((marker (cdr (assoc (org-element-property :checkbox item)
-                                        org-typst-checkbox-symbols)))
-                    (item-content (org-trim (org-export-data item info))))
-                (if marker
-                    (format "#list(marker: [%s], %slist.item[%s])"
-                            marker arguments item-content)
-                  (format "#list(%slist.item[%s])" arguments item-content)))))
-          (cdr plain-list))))
-      ('ordered (format "#enum(%s%s)" arguments contents))
-      ('descriptive (format "#terms(%s%s)" arguments contents))
-      (_ nil))))
+    (org-typst--anchor
+     (pcase (org-element-property :type plain-list)
+       ('unordered
+        (if (not (eq org-typst-unordered-list-checkbox-rendering 'marker))
+            (format "#list(%s\n%s\n)"
+                    arguments
+                    (mapconcat (lambda (item)
+                                 (org-export-data item info))
+                               (org-element-contents plain-list)
+                               "\n"))
+          (mapconcat
+           (lambda (item)
+             (when (eq (car item) 'item)
+               (let ((marker (cdr (assoc (org-element-property :checkbox item)
+                                         org-typst-checkbox-symbols)))
+                     (item-content (org-trim (org-export-data item info))))
+                 (if marker
+                     (format "#list(marker: [%s], %slist.item[%s])"
+                             marker arguments item-content)
+                   (format "#list(%slist.item[%s])" arguments item-content)))))
+           (cdr plain-list))))
+       ('ordered (format "#enum(%s%s)" arguments contents))
+       ('descriptive (format "#terms(%s%s)" arguments contents))
+       (_ nil))
+     plain-list info)))
 
 (defun org-typst-plain-text (contents info)
   (let ((with-smart-quotes (plist-get info :with-smart-quotes))
         (output contents))
     (when with-smart-quotes
       (setq output (org-export-activate-smart-quotes output :typst info contents)))
+    (when (plist-get info :with-special-strings)
+      (setq output
+            (replace-regexp-in-string
+             "\\\\-\\|-+"
+             (lambda (match)
+               (pcase match
+                 ("\\-" "\u00ad")
+                 ("--" "–")
+                 ("---" "—")
+                 (_ match)))
+             output t t)))
     ;; NOTE: text following a function call must not continue the expression, as
     ;; in #sub[2](x), #sub[2].x or #sub[2];
     (replace-regexp-in-string
@@ -635,7 +658,10 @@ Unordered lists are handled according to
        ;; NOTE: the backslash must be first, the others are replaced with one.
        `("\\" "#" "$" "*" "/" "@" "<" ">" "_" "`" "+" "-" "[" "]" "~" "="
          ,@(when (not with-smart-quotes)
-             '("\"" "'")))
+             '("\"" "'"))
+         ;; Typst converts three dots to an ellipsis.
+         ,@(unless (plist-get info :with-special-strings)
+             '(".")))
        output)
       nil t 1)
      nil t)))
@@ -665,7 +691,7 @@ Unordered lists are handled according to
                       quote-block
                       :author)))
     (when contents
-      (org-typst--figure
+      (org-typst--captioned
        (format "#quote(block: true%s)[%s]"
                (if attribution
                    (format ", attribution: %s"
@@ -703,12 +729,7 @@ CONTENTS holds the content of the block.  INFO is the export state.  See
                             (format "(%s)" (string-remove-suffix ", " arguments))
                           "")
                         (or contents ""))))
-    (cond
-     ((org-export-get-caption special-block)
-      (org-typst--figure (concat "#set align(left)\n" block) special-block info))
-     ((org-element-property :name special-block)
-      (org-typst--label block special-block info))
-     (t block))))
+    (org-typst--captioned block special-block info)))
 
 (defun org-typst-src-block (src-block _contents info)
   (let ((code (org-typst--format-code src-block))
@@ -743,8 +764,7 @@ CONTENTS holds the content of the block.  INFO is the export state.  See
                  contents)
          table
          info)
-      ;; table.el
-      (message "// todo: implement org-typst-table (table.el)"))))
+      (org-typst--table.el table info))))
 
 (defun org-typst-table-cell (_table-cell contents _info)
   (format "[%s]," (or contents "")))
@@ -804,6 +824,9 @@ exec %s
      (when org-typst-heading-numbering
        (format "#set heading(numbering: %s)\n"
                (org-typst--as-string org-typst-heading-numbering)))
+     ;; NOTE: otherwise the content overflows the page.
+     "#show figure.where(kind: table): set block(breakable: true)\n"
+     "#show figure.where(kind: raw): set block(breakable: true)\n"
      (when typst-header (format "%s\n" typst-header))
      (org-typst--title-block info)
      (when toc
@@ -831,9 +854,9 @@ exec %s
           (org-typst--as-string (org-element-property :value verbatim))))
 
 (defun org-typst-verse-block (verse-block contents info)
-  (org-typst--figure
+  (org-typst--captioned
    (concat
-    "#set align(left)\n"
+    "#block["
     (mapconcat
      (lambda (line)
        (let ((text (string-trim-left line)))
@@ -845,15 +868,18 @@ exec %s
      (split-string (string-replace "#linebreak()\n" "\n"
                                    (string-trim-right (or contents "")))
                    "\n")
-     "#linebreak()\n"))
+     "#linebreak()\n")
+    "]")
    verse-block
    info))
 
-(defun org-typst-latex-environment (latex-environment _contents _info)
+(defun org-typst-latex-environment (latex-environment _contents info)
   (when org-typst-from-latex-environment
-    (funcall
-     org-typst-from-latex-environment
-     (org-element-property :value latex-environment))))
+    (org-typst--anchor
+     (funcall
+      org-typst-from-latex-environment
+      (org-element-property :value latex-environment))
+     latex-environment info)))
 
 (defun org-typst-latex-fragment (latex-fragment _contents info)
   (when org-typst-from-latex-fragment
@@ -977,6 +1003,56 @@ nothing else.  The image may be the description of another link."
                                   (and (stringp object)
                                        (string-blank-p object))))
                             (org-element-contents parent)))))))
+
+(defun org-typst--table.el (table info)
+  "Transcode TABLE, a table of table.el.  INFO is the export state."
+  (let* ((rows (org-typst--table.el-rows (org-element-property :value table)))
+         (span (lambda (cell name)
+                 (string-to-number (or (dom-attr cell name) "1")))))
+    (org-typst--figure
+     (format "#table(%s%s)"
+             (org-typst--arguments
+              table
+              '(:columns :align :rows :stroke :fill :inset :gutter
+                         :column-gutter :row-gutter)
+              (list :columns (number-to-string
+                              (seq-reduce
+                               (lambda (sum cell)
+                                 (+ sum (funcall span cell 'colspan)))
+                               (car rows) 0))
+                    :align "left"))
+             (mapconcat
+              (lambda (cell)
+                (format "table.cell(colspan: %s, rowspan: %s)[%s],\n"
+                        (funcall span cell 'colspan)
+                        (funcall span cell 'rowspan)
+                        (org-typst-plain-text
+                         (string-trim (string-join (dom-strings cell) " ")
+                                      "[ \t\n\u00a0]+"
+                                      "[ \t\n\u00a0]+")
+                         info)))
+              (apply #'append rows)))
+     table info)))
+
+(defun org-typst--table.el-rows (string)
+  "Return the rows of the table.el table STRING as lists of HTML cells."
+  (let ((source (generate-new-buffer " *org-typst-table*")))
+    (unwind-protect
+        (with-temp-buffer
+          (insert string)
+          (goto-char (point-min))
+          (re-search-forward "^[ \t]*|[^|]" nil t)
+          (table-recognize)
+          (table-generate-source 'html source)
+          (with-current-buffer source
+            (mapcar (lambda (row)
+                      (seq-filter (lambda (node)
+                                    (and (consp node)
+                                         (memq (dom-tag node) '(td th))))
+                                  (dom-children row)))
+                    (dom-by-tag (libxml-parse-html-region (point-min) (point-max))
+                                'tr))))
+      (kill-buffer source))))
 
 (defun org-typst--table-alignment (table info)
   "Return the alignment of the columns of TABLE as a Typst array.
@@ -1266,11 +1342,37 @@ which contains them.  INFO is the export state."
                 (org-typst-plain-text (org-element-property :value target)
                                       info))))
      ;; Only a figure can be referenced.
-     ((and (org-element-type-p target 'special-block)
-           (not (org-export-get-caption target)))
+     ((or (org-element-type-p target '(table src-block example-block))
+          (org-export-get-caption target)
+          (org-typst--image-paragraph-p target info))
+      (format "#ref(label(%s))" label))
+     (t
       (format "#link(label(%s))[%s]" label
-              (org-typst-plain-text (org-element-property :name target) info)))
-     (t (format "#ref(label(%s))" label)))))
+              (org-typst-plain-text
+               (or (org-element-property :name target) "") info))))))
+
+(defun org-typst--image-paragraph-p (element info)
+  "Return non-nil if ELEMENT is a paragraph with an image.
+INFO is the export state."
+  (and (org-element-type-p element 'paragraph)
+       (org-element-map element 'link
+         (lambda (link)
+           (org-export-inline-image-p link org-typst-inline-image-rules))
+         info t)))
+
+(defun org-typst--anchor (content element info)
+  "Prepend a label to CONTENT if ELEMENT has a name.
+INFO is the export state."
+  (if (and content (org-element-property :name element))
+      (concat (org-typst--label "#metadata(none)" element info) "\n" content)
+    content))
+
+(defun org-typst--captioned (content element info)
+  "Wrap CONTENT in a figure if ELEMENT has a caption.
+Without a caption only a label for the name is added.  INFO is the export state."
+  (if (org-export-get-caption element)
+      (org-typst--figure (concat "#set align(left)\n" content) element info)
+    (org-typst--anchor content element info)))
 
 (defun org-typst--label (content item info)
   "Wrap ITEM and its CONTENT in a Typst label.
@@ -1704,19 +1806,35 @@ The mode can therefore be enabled for all documents with `org-mode-hook'."
                        files
                        ", "))))
 
-(defun org-typst-export-citation (citation style _ _info)
-  (mapconcat (lambda (r)
-               (format "#cite(label(%s)%s%s)"
-                       (org-typst--as-string (org-element-property :key r))
-                       (or (when-let* ((supplement (org-element-property :suffix r)))
-                             (format ", supplement: %s"
-                                     (org-typst--as-string (car supplement))))
-                           "")
-                       (or (and (car style)
-                                (format ", form: %s"
-                                        (org-typst--as-string (org-typst--as-cite-form (car style)))))
-                           "")))
-             (org-cite-get-references citation)))
+(defun org-typst-export-citation (citation style _ info)
+  (let ((text (lambda (element property)
+                (when-let* ((data (org-element-property property element)))
+                  (org-string-nw-p (org-trim (org-export-data data info)))))))
+    (concat
+     (when-let* ((prefix (funcall text citation :prefix)))
+       (concat prefix " "))
+     (mapconcat
+      (lambda (reference)
+        (let ((prefix (funcall text reference :prefix))
+              (suffix (funcall text reference :suffix)))
+          (concat
+           ;; NOTE: Typst has no prefix, it stands in front of the citation.
+           (when prefix
+             (concat (unless (eq reference
+                                 (car (org-cite-get-references citation)))
+                       " ")
+                     prefix " "))
+           (format "#cite(label(%s)%s%s)"
+                   (org-typst--as-string (org-element-property :key reference))
+                   (if suffix (format ", supplement: [%s]" suffix) "")
+                   (if (car style)
+                       (format ", form: %s"
+                               (org-typst--as-string
+                                (org-typst--as-cite-form (car style))))
+                     "")))))
+      (org-cite-get-references citation))
+     (when-let* ((suffix (funcall text citation :suffix)))
+       (concat " " suffix)))))
 
 ;; Register `typst' processor
 (org-cite-register-processor 'typst
