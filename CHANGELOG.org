@@ -24,12 +24,14 @@ Changes compared with the original [[https://github.com/jmpunkt/ox-typst][jmpunk
 - Dashes and soft hyphens according to the Org option for special strings.
 - Links to named paragraphs, lists and other blocks, code references.
 - Text in front of a citation.
+- =org-typst-timestamp-formats= sets the format of timestamps.
 - =org-typst-heading-numbering= can be =none= or =nil=.
 
 ** Changed
 
 - Unordered lists are a single list, which removes the large space between items.
 - Typst counts ordered lists, only =[@5]= sets a number.
+- Timestamps have no seconds.
 - Images inside a text stay inline.
 - Table columns are aligned to the left or right instead of being centered.
 - Quote and verse blocks are only a figure if they have a caption. Verse blocks

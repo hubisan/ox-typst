@@ -197,6 +197,14 @@ major-mode."
   :type 'string
   :group 'org-export-typst)
 
+(defcustom org-typst-timestamp-formats '("%Y-%m-%d" . "%Y-%m-%d %H:%M")
+  "Formats of timestamps without and with a time.
+
+This is a cons cell of two strings for `format-time-string'.  A timestamp in the
+keyword DATE is formatted with `org-export-date-timestamp-format', if it is set."
+  :type '(cons (string :tag "Without time") (string :tag "With time"))
+  :group 'org-export-typst)
+
 (defcustom org-typst-heading-numbering "1."
   "Default numbering for headline used for the generated document.
 
@@ -807,10 +815,8 @@ heading numbering, and the table of contents."
         (toc (plist-get info :with-toc))
         ;; NOTE: Typst only accepts a datetime, free text is no valid date.
         (date (when-let* ((date (car-safe (plist-get info :date)))
-                          ((org-element-type-p date 'timestamp))
-                          (datetime (org-typst--timestamp date nil)))
-                (string-remove-suffix
-                 ".display()" (string-remove-prefix "#" datetime))))
+                          ((org-element-type-p date 'timestamp)))
+                (org-typst--datetime date)))
         (typst-header (plist-get info :typst-header)))
     (concat
      (format "#let _ = ```typ
@@ -844,15 +850,18 @@ exec %s
      contents)))
 
 (defun org-typst-timestamp (timestamp _contents info)
-  (let ((start (org-typst--timestamp timestamp nil))
-        (end (when (memq (org-element-property :type timestamp)
-                         '(active-range inactive-range))
-               (org-typst--timestamp timestamp t))))
-    (cond ((and start end) (format "%s -- %s" start end))
-          (start)
-          ;; Diary timestamps have no date.
-          (t (org-typst-plain-text
-              (org-element-property :raw-value timestamp) info)))))
+  (org-typst-plain-text
+   ;; Diary timestamps have no date.
+   (if (eq (org-element-property :type timestamp) 'diary)
+       (org-element-property :raw-value timestamp)
+     (let ((format (if (org-timestamp-has-time-p timestamp)
+                       (cdr org-typst-timestamp-formats)
+                     (car org-typst-timestamp-formats))))
+       (concat (org-format-timestamp timestamp format)
+               (when (memq (org-element-property :type timestamp)
+                           '(active-range inactive-range))
+                 (concat " – " (org-format-timestamp timestamp format t))))))
+   info))
 
 (defun org-typst-underline (_underline contents _info)
   (format "#underline[%s]" contents))
@@ -1496,35 +1505,14 @@ returned.  Otherwise, the mapped language is returned."
                   org-typst-language-mapping))
    language))
 
-(defun org-typst--timestamp (timestamp end)
-  "Construct Typst timestamp from TIMESTAMP.
-
-Setting END to non-nil extracts the end range of the timestamp.  Otherwise, the
-start range of the timestamp is extracted."
-  (when-let* ((year (org-element-property
-                     (if end :year-end :year-start)
-                     timestamp))
-              (month (org-element-property
-                      (if end :month-end :month-start)
-                      timestamp))
-              (day (org-element-property
-                    (if end :day-end :day-start)
-                    timestamp)))
-    (if (org-timestamp-has-time-p timestamp)
-        (when-let* ((hour (org-element-property (if end :hour-end :hour-start)
-                                                timestamp))
-                    (minute (org-element-property (if end :minute-end :minute-start)
-                                                  timestamp)))
-          (format "#datetime(year: %s, month: %s, day: %s, hour: %s, minute: %s, second: 0).display()"
-                  year
-                  month
-                  day
-                  hour
-                  minute))
-      (format "#datetime(year: %s, month: %s, day: %s).display()"
-              year
-              month
-              day))))
+(defun org-typst--datetime (timestamp)
+  "Return the start of TIMESTAMP as Typst datetime, nil for a diary timestamp."
+  (unless (eq (org-element-property :type timestamp) 'diary)
+    (org-format-timestamp
+     timestamp
+     (if (org-timestamp-has-time-p timestamp)
+         "datetime(year: %Y, month: %-m, day: %-d, hour: %-H, minute: %-M, second: 0)"
+       "datetime(year: %Y, month: %-m, day: %-d)"))))
 
 (defun org-typst--as-cite-form (style)
   "Convert STYLE from Emacs citation style to Typst form.

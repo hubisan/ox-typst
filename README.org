@@ -89,8 +89,15 @@ All keywords are optional:
 | =':t=        | Typographic quotation marks                        |
 | =-:nil=      | Do not convert =--= and =---= to dashes            |
 
-The format of a timestamp in =#+DATE:= is set with
-=org-export-date-timestamp-format=, for example to ="%d.%m.%Y"=.
+Timestamps are exported like =2026-12-26= and =2026-12-26 10:00=. Change the formats
+without and with a time, see =format-time-string= for the syntax:
+
+#+begin_src elisp
+(setq org-typst-timestamp-formats '("%d.%m.%Y" . "%d.%m.%Y %H:%M"))
+#+end_src
+
+For =#+DATE:= the variable =org-export-date-timestamp-format= of Org takes
+precedence.
 
 * Style
 
@@ -290,6 +297,7 @@ code. The two syntaxes can not be mixed in a document.
 | =org-typst-process=                           | Command to compile a Typst file                                 |
 | =org-typst-remove-typst-file=                 | Delete the Typst file after a successful export to PDF          |
 | =org-typst-default-header=                    | Typst code at the start of every document                       |
+| =org-typst-timestamp-formats=                 | Formats of timestamps without and with a time                   |
 | =org-typst-heading-numbering=                 | Pattern, =none= for no numbers, =nil= to leave it to a template |
 | =org-typst-format-title-function=             | Format the title block, =nil= for none                          |
 | =org-typst-format-headline-function=          | Format a headline with todo keyword, priority and tags          |
@@ -312,7 +320,6 @@ Missing compared with the LaTeX exporter:
 
 - Line numbers in source blocks (=-n=)
 - Short titles (=ALT_TITLE=, =#+CAPTION[short]:=)
-- A format for timestamps in the text
 - =#+KEYWORDS:= and =#+DESCRIPTION:= in the metadata, the email in the title block
 - Attributes of horizontal rules and column groups in tables
 - Lists for headlines below the level of the option =H=, they stay headlines

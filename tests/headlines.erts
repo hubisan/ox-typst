@@ -84,10 +84,10 @@ CLOCK: [2026-01-02 Fri 10:00]
 :END:
 =-=
 #heading(level: 1)[Task] #label("org0000001")
-#text(weight: "bold", [DEADLINE:]) #datetime(year: 2026, month: 1, day: 2, hour: 10, minute: 0, second: 0).display() #text(weight: "bold", [SCHEDULED:]) #datetime(year: 2026, month: 1, day: 1).display()#parbreak()
+#text(weight: "bold", [DEADLINE:]) 2026\u{2d}01\u{2d}02 10:00 #text(weight: "bold", [SCHEDULED:]) 2026\u{2d}01\u{2d}01#parbreak()
 #raw(block: true, "FOO: b\u{22}ar\\n")
-#text(weight: "bold", [CLOCK:]) #datetime(year: 2026, month: 1, day: 1, hour: 10, minute: 0, second: 0).display() -- #datetime(year: 2026, month: 1, day: 1, hour: 11, minute: 0, second: 0).display() (1:00)#linebreak()
-#text(weight: "bold", [CLOCK:]) #datetime(year: 2026, month: 1, day: 2, hour: 10, minute: 0, second: 0).display()#parbreak()
+#text(weight: "bold", [CLOCK:]) 2026\u{2d}01\u{2d}01 10:00 – 2026\u{2d}01\u{2d}01 11:00 (1:00)#linebreak()
+#text(weight: "bold", [CLOCK:]) 2026\u{2d}01\u{2d}02 10:00#parbreak()
  #label("org0000000")
 =-=-=
 
@@ -112,9 +112,19 @@ Name: Timestamps
 
 <%%(diary-float t 4 2)>
 =-=
-#datetime(year: 2026, month: 12, day: 26).display() #datetime(year: 2026, month: 12, day: 26, hour: 10, minute: 0, second: 0).display()
+2026\u{2d}12\u{2d}26 2026\u{2d}12\u{2d}26 10:00
 
-#datetime(year: 2026, month: 12, day: 26).display() -- #datetime(year: 2026, month: 12, day: 28).display() #datetime(year: 2026, month: 12, day: 26, hour: 10, minute: 0, second: 0).display() -- #datetime(year: 2026, month: 12, day: 26, hour: 11, minute: 30, second: 0).display()
+2026\u{2d}12\u{2d}26 – 2026\u{2d}12\u{2d}28 2026\u{2d}12\u{2d}26 10:00 – 2026\u{2d}12\u{2d}26 11:30
 
 \u{3c}%%(diary\u{2d}float t 4 2)\u{3e}
+=-=-=
+
+Name: Format of timestamps
+
+=-=
+#+BIND: org-typst-timestamp-formats ("%d.%m.%Y" . "%d.%m.%Y %H:%M")
+
+On <2026-12-26 Sat> at [2026-12-26 Sat 10:00]
+=-=
+On 26.12.2026 at 26.12.2026 10:00
 =-=-=

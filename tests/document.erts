@@ -44,7 +44,19 @@ Name: Date as a timestamp
 =-=
 + #set document(title: [Title], date: datetime(year: 2026, month: 12, day: 26))
 + #align(center, block(below: 2em)[#text(size: 1.8em, weight: "bold", [Title])#parbreak()
-+ #datetime(year: 2026, month: 12, day: 26).display()])
++ 2026\u{2d}12\u{2d}26])
+=-=-=
+
+Name: Date with a time and a format
+
+=-=
+#+BIND: org-export-date-timestamp-format "%d.%m.%Y"
+#+TITLE: Title
+#+DATE: <2026-12-26 Sat 10:05>
+=-=
++ #set document(title: [Title], date: datetime(year: 2026, month: 12, day: 26, hour: 10, minute: 5, second: 0))
++ #align(center, block(below: 2em)[#text(size: 1.8em, weight: "bold", [Title])#parbreak()
++ 26.12.2026])
 =-=-=
 
 Name: Without title block
