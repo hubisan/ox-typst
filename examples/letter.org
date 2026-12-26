@@ -6,8 +6,8 @@
 #+TITLE: Einspruch gegen den ESt-Bescheid
 
 # Disable TOC, since it will be put at the top of the docmeent which
-# doesnt work with the letter package.
-#+OPTIONS: toc:nil
+# doesnt work with the letter package. The package also prints the title.
+#+OPTIONS: toc:nil title:nil
 
 #+BEGIN_EXPORT typst
 #show: letter-simple.with(

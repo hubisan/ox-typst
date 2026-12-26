@@ -1,34 +1,35 @@
 #+title: ox-typst.el - Typst Back-End for Org Export Engine
 #+language: en
 
-#+html: <a href="https://melpa.org/#/ox-typst"><img alt="MELPA" src="https://melpa.org/packages/ox-typst-badge.svg"/></a>
+Export Org documents to [[https://typst.app][Typst]] and PDF.
 
-Org-mode to Typst exporter.
+This is a fork of [[https://github.com/jmpunkt/ox-typst][jmpunkt/ox-typst]]. The changes are listed in [[file:CHANGELOG.org][CHANGELOG.org]].
 
 * Install
 
-The package is available trough Melpa.
+Emacs 30.1, Org 9.7 and the =typst= command are required. The package in MELPA
+is the original one, install the fork from Git:
 
 #+BEGIN_SRC elisp
   (use-package ox-typst
-    :after org)
-#+END_SRC
-
-** Recipe
-
-For packages which can use recipes (e.g. Elpaca), the following snippet can be
-used.
-
-#+BEGIN_SRC elisp
-  (use-package ox-typst
-    :after org
-    :ensure (ox-typst :host github :repo "jmpunkt/ox-typst"))
+    :vc (:url "https://github.com/hubisan/ox-typst"
+              :branch "my-main" :rev :newest)
+    :after ox)
 #+END_SRC
 
 * Usage
 
-If you use =org-export-dispatch=, then the Typst exporter is
-available with the =y= prefix.
+Export a document with =org-export-dispatch= (=C-c C-e=) and the prefix =y=:
+
+| Key   | Export                  |
+|-------+-------------------------|
+| =y F= | Typst code in a buffer  |
+| =y f= | Typst file              |
+| =y p= | PDF                     |
+| =y o= | PDF and open it         |
+
+A title is not required. The general [[https://orgmode.org/manual/Export-Settings.html][export settings]] of Org like =toc=, =num=,
+=todo= or =tags= apply.
 
 ** Automatic Export
 
@@ -67,6 +68,27 @@ Alternatively use an export block.
 #+END_SRC
 
 
+* Header
+
+=#+TYPST_HEADER:= inserts Typst code at the start of the document, before the
+title and the table of contents. It can be used multiple times.
+
+#+BEGIN_SRC org
+,#+TYPST_HEADER: #set page(paper: "a5")
+,#+TYPST_HEADER: #set list(marker: [–])
+#+END_SRC
+
+It *replaces* =org-typst-default-header=, which by default makes links blue and
+underlined. Use =#+TYPST:= at the top of the document to keep the default, or
+change the default for all documents:
+
+#+BEGIN_SRC elisp
+  (setq org-typst-default-header
+        "#show link: set text(fill: blue, weight: 700)
+  #show link: underline
+  #set list(marker: [–])")
+#+END_SRC
+
 * Themes
 
 Use Typst rules to change the appearance of your document. Include
@@ -89,6 +111,9 @@ Typst supports citing and bibliography by default.
 ,#+print_bibliography: :title Custom Bibliography Title
 ,#+CITE_EXPORT: typst apa
 #+END_SRC
+
+Text in front of a key like in =[cite:see @key p. 5]= is put in front of the
+citation, since Typst has no prefix. The text after the key is the supplement.
 
 Supported styles are listed [[https://typst.app/docs/reference/model/bibliography/][here]]. The second argument (in this case
 =apa=) is stringified and put into the =bibliography= function as the
@@ -199,11 +224,70 @@ Todo keywords, priorities and tags are exported according to the Org options
 =todo=, =pri= and =tags=, for example =#+OPTIONS: todo:nil tags:nil=. Customize
 =org-typst-format-headline-function= to change how they look like.
 
+* Lists and Checkboxes
+
+=org-typst-unordered-list-checkbox-rendering= controls the checkboxes:
+
+| Value          | Checkbox                                                       |
+|----------------+----------------------------------------------------------------|
+| =inline=       | Symbol of =org-typst-checkbox-symbols= in front of the text    |
+| =inline-plain= | =[x]=, =[-]= and =[ ]= as text, for packages like =cheq=       |
+| =inline-raw=   | The same in monospace                                          |
+| =marker=       | Symbol instead of the bullet, with more space between the items |
+
+Change the bullets with =#set list(marker: ([→], [–]))=, one symbol per level
+(see [[*Header][Header]]), or for a single list with the attribute =marker=.
+
+* Text
+
+Org converts =--= to an en dash, =---= to an em dash and =\-= to a soft hyphen.
+Disable it with =#+OPTIONS: -:nil=. Quotation marks follow the language of the
+document with =#+OPTIONS: ':t= and =#+LANGUAGE:=.
+
+Links without a description to numbered headlines, tables, images, source blocks
+and everything else with a caption show the number. Links to other named elements
+show the name.
+
+* Options
+
+| Variable                                     | Meaning                                                           |
+|----------------------------------------------+-------------------------------------------------------------------|
+| =org-typst-process=                          | Command to compile a Typst file                                   |
+| =org-typst-default-header=                   | Typst code at the start of every document                          |
+| =org-typst-heading-numbering=                | Numbering of headlines, =none= disables it, =nil= leaves it to a template |
+| =org-typst-format-title-function=            | Title block, =nil= disables it                                    |
+| =org-typst-format-headline-function=         | Headline with todo, priority and tags                             |
+| =org-typst-format-drawer-function=           | Drawers                                                           |
+| =org-typst-format-inlinetask-function=       | Inlinetasks                                                       |
+| =org-typst-special-block-functions=          | Typst functions for special blocks                                |
+| =org-typst-unordered-list-checkbox-rendering= | Kind of the checkboxes                                            |
+| =org-typst-checkbox-symbols=                 | Symbols of the checkboxes                                         |
+| =org-typst-language-mapping=                 | Names of languages in source blocks                               |
+| =org-typst-src-apply-theme-color=            | Use the colors of a custom theme for source blocks                |
+| =org-typst-inline-image-rules=               | Links which are exported as image                                 |
+| =org-typst-from-latex-fragment=              | Conversion of LaTeX fragments                                     |
+| =org-typst-from-latex-environment=           | Conversion of LaTeX environments                                  |
+| =org-typst-export-buffer-name=               | Name of the export buffer                                         |
+| =org-typst-export-buffer-major-mode=         | Major mode of the export buffer                                   |
+
+* Known Limitations
+
+Compared with the LaTeX exporter the following is missing:
+
+- Line numbers in source blocks (=-n=)
+- Short titles (=ALT_TITLE=, =#+CAPTION[short]:=)
+- The format of timestamps can not be changed
+- =#+KEYWORDS:= and =#+DESCRIPTION:= in the metadata, the email in the title block
+- Attributes of horizontal rules and column groups in tables
+- Headlines below the level of =H= stay headlines instead of becoming lists
+- Publishing of projects with =org-publish=
+- Labels of equations
+
+Markup in the cells of =table.el= tables is exported as text.
+
 * Examples
 
-Take a look at =test/test.org= to get an idea how to use the different
-org-mode statements with Typst. For real examples look in the
-=examples= folder.
+For real examples look in the =examples= folder.
 
 ** Writing a Letter
 

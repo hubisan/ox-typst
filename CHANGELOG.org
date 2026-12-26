@@ -1,0 +1,52 @@
+#+title: Changelog
+#+language: en
+
+Changes of this fork compared with [[https://github.com/jmpunkt/ox-typst][jmpunkt/ox-typst]].
+
+* Unreleased
+
+** Added
+
+- =org-typst-auto-export-mode= exports documents with =#+TYPST_AUTO_EXPORT: t= to
+  PDF whenever they are saved.
+- Title block with title, subtitle, author and date
+  (=org-typst-format-title-function=).
+- Attributes with =#+ATTR_TYPST= for images, tables, lists, blocks and figures.
+- Table headers, rules and the alignment of columns, tables of table.el.
+- Special blocks as block or as a custom Typst function
+  (=org-typst-special-block-functions=).
+- Todo keywords, priorities and tags in headlines
+  (=org-typst-format-headline-function=), statistics cookies, planning, clocks and
+  properties.
+- Modes to render checkboxes (=org-typst-unordered-list-checkbox-rendering=), also
+  in ordered lists.
+- Dashes and soft hyphens according to the Org option for special strings.
+- Links to named paragraphs, lists and other blocks, code references.
+- Text in front of a citation.
+- =org-typst-heading-numbering= can be =none= or =nil=.
+
+** Changed
+
+- Unordered lists are a single list, which removes the large space between items.
+- Typst counts ordered lists, only =[@5]= sets a number.
+- Images inside a text stay inline.
+- Table columns are aligned to the left or right instead of being centered.
+- Quote and verse blocks are only a figure if they have a caption. Verse blocks
+  keep their markup and use the normal font.
+- The heading numbering is set before the header, which can override it.
+
+** Fixed
+
+- Documents without a title, titles with markup or quotes and dates as free text.
+- Special characters in the text and in captions: brackets, backslashes, =~=, ~=~
+  and numbers at the start of a line.
+- Text directly after markup like =x^{2}(y)=.
+- Backslashes in code and paths.
+- Source blocks without a language and example blocks were lost.
+- Items with a bullet like =1)= and description items without a term.
+- The end of timestamp ranges was lost.
+- Links to subsections pointed to the parent section, links to targets and to
+  headlines without a number did not compile.
+- Long tables and source blocks overflowed the page.
+- =:tab-size=, the default inlinetask function and the root path of files with a
+  common name prefix.
