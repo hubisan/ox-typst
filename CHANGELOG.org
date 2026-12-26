@@ -38,6 +38,9 @@ Changes compared with the original [[https://github.com/jmpunkt/ox-typst][jmpunk
 
 ** Fixed
 
+- Priorities in headlines with Org 9.7.
+- Math in Typst syntax: LaTeX environments are no longer dropped, =\(...\)= stays
+  inside the text and =$$...$$= is a block.
 - Documents without a title, titles with markup or quotes and dates as free text.
 - Special characters in the text and in captions: brackets, backslashes, =~=, ~=~
   and numbers at the start of a line.

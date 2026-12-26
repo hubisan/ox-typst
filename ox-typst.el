@@ -924,7 +924,10 @@ See `org-typst-format-headline-function' for TODO, PRIORITY, TITLE and TAGS."
           (when todo (format "#text(weight: \"bold\", [%s])" todo))
           (when priority
             (format "#box(stroke: 0.5pt, outset: (y: 0.2em), inset: (x: 0.2em), [%s])"
-                    (org-priority-to-string priority)))
+                    ;; NOTE: `org-priority-to-string' needs Org 9.8.
+                    (if (< priority ?A)
+                        (number-to-string priority)
+                      (char-to-string priority))))
           title
           (when tags
             (format "#h(1em) #text(size: 0.8em, [%s])"
@@ -1584,17 +1587,18 @@ converter.
 
 The advantage of this convert is the availability in Emacs without additional
 dependencies.  Other converts rely on external dependencies."
-  (cond
-   ((string-match-p "^[ \t]*\$.*\$[ \t]*$" latex-fragment) latex-fragment)
-   ((string-match-p "^[ \t]*\\\\(.*\\\\)[ \t]*$" latex-fragment)
-    (replace-regexp-in-string "\\\\)[ \t]*$" "$"
-                              (replace-regexp-in-string "^[ \t]*\\\\("
-                                                        "$"
-                                                        latex-fragment)))
-   ((string-match-p "^[ \t]*\\\\\\[.*\\\\\\][ \t]*$" latex-fragment)
-    (replace-regexp-in-string
-     "\\\\\\][ \t]*$" "$"
-     (replace-regexp-in-string "^[ \t]*\\\\\\[" "$" latex-fragment)))))
+  (let ((math (string-trim latex-fragment))
+        (any "\\(\\(?:.\\|\n\\)*?\\)"))
+    (cond
+     ((or (string-match (concat "\\`\\$\\$" any "\\$\\$\\'") math)
+          (string-match (concat "\\`\\\\\\[" any "\\\\]\\'") math)
+          (string-match (concat "\\`\\\\begin{[^}]*}" any "\\\\end{[^}]*}\\'")
+                        math))
+      ;; NOTE: The spaces make it a block.
+      (format "$ %s $" (string-trim (match-string 1 math))))
+     ((string-match (concat "\\`\\\\(" any "\\\\)\\'") math)
+      (format "$%s$" (string-trim (match-string 1 math))))
+     ((string-match-p (concat "\\`\\$" any "\\$\\'") math) math))))
 
 ;; Commands
 ;;;###autoload

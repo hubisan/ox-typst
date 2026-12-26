@@ -1,0 +1,70 @@
+Name: Image
+
+=-=
+[[file:image.png]]
+=-=
+#figure([#image(sys.inputs.file-0)]) #label("org0000000")
+=-=-=
+
+Name: Caption, attributes and a link
+
+=-=
+#+NAME: black
+#+CAPTION: Black
+#+CAPTION: rectangle
+#+ATTR_TYPST: :width 2cm :alt A "black" one :fit contain :outlined nil
+[[file:image.png]]
+
+See [[black]].
+=-=
+#figure(outlined: false, [#image(width: 2cm, alt: "A \u{22}black\u{22} one", fit: "contain", sys.inputs.file-0)], caption: [Black rectangle]) #label("org0000000")
+
+See #ref(label("org0000000")).
+=-=-=
+
+Name: Inside a text
+
+=-=
+Text [[file:image.png]] text.
+
+| [[file:image.png]] | cell |
+=-=
+Text #box(image(sys.inputs.file-0)) text.
+
+#figure([#table(columns: 2, align: (left, left, ), [#box(image(sys.inputs.file-1))],[cell],
+)]) #label("org0000000")
+=-=-=
+
+Name: Attributes inside a text
+
+=-=
+#+ATTR_TYPST: :width 1cm
+Text [[file:image.png]] text.
+=-=
+Text #box(image(width: 1cm, sys.inputs.file-0)) text.
+=-=-=
+
+Name: With a link
+
+=-=
+[[https://example.org][file:image.png]]
+=-=
+#link("https://example.org")[#figure([#image(sys.inputs.file-0)]) #label("org0000000")]
+=-=-=
+
+Name: With a link and a caption
+
+=-=
+#+CAPTION: Linked
+[[https://example.org][file:image.png]]
+=-=
+#link("https://example.org")[#figure([#image(sys.inputs.file-0)], caption: [Linked]) #label("org0000000")]
+=-=-=
+
+Name: Unknown file type
+
+=-=
+[[file:image.unknown]]
+=-=
+#link("file:image.unknown")
+=-=-=

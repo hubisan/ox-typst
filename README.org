@@ -272,8 +272,8 @@ This is well known [cite:see @doe p. 5].
 
 ** Math
 
-By default the content of =$...$=, =\(...\)= and LaTeX environments has to be
-Typst syntax. To write LaTeX syntax instead, install [[https://pandoc.org][Pandoc]] and set:
+By default the content of =$...$=, =\(...\)=, =\[...\]= and LaTeX environments has
+to be Typst syntax. To write LaTeX syntax instead, install [[https://pandoc.org][Pandoc]] and set:
 
 #+begin_src elisp
 (setq org-typst-from-latex-fragment #'org-typst-from-latex-with-pandoc
@@ -324,27 +324,32 @@ Markup in the cells of =table.el= tables is exported as text.
 * Examples
 
 [[file:examples/letter.org][examples/letter.org]] is a letter with the package [[https://github.com/Sematre/typst-letter-pro][letter-pro]]. Small examples of every
-element are in =tests/=, each Org file has the exported Typst file next to it.
+element and the Typst code they are exported to are in the =.erts= files in
+=tests/=.
 
 * Development
 
 Run the tests:
 
 #+begin_src sh
-emacs --batch -l tests/test.el -f org-typst-test-run
-emacs --batch -l tests/auto-export.el -f ert-run-tests-batch-and-exit
+emacs --batch -l tests/test.el -f ert-run-tests-batch-and-exit
 #+end_src
 
-The first command compares the export of the Org files in =tests/= with the Typst
-files next to them. If a change of the output is intended, create the files again
-and check the difference with =git diff=:
+The =.erts= files in =tests/= contain small Org snippets and the Typst code they
+are exported to, one file per topic. Add a test by adding a snippet:
 
-#+begin_src sh
-emacs --batch -l tests/test.el -f org-typst-test-generate
-#+end_src
+#+begin_example
+Name: Bold
 
-Inside Emacs evaluate the buffer =tests/test.el=, it also loads =ox-typst.el= from
-the repository.
+=-=
+,*bold*
+=-=
+#text(weight: "bold", [bold])
+=-=-=
+#+end_example
+
+If =typst= is installed, every snippet is also compiled. The math test with LaTeX
+syntax needs Pandoc.
 
 * License
 

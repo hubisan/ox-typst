@@ -1,4 +1,0 @@
-* Inline
-
-So this should be inline now ~echo "inline"~. Lets see if that
-works.

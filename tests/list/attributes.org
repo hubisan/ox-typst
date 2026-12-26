@@ -1,8 +1,0 @@
-#+attr_typst: :tight nil :marker [--] :spacing 2em
-- a
-- b
-#+attr_typst: :numbering a) :start 3
-1. x
-2. y
-#+attr_typst: :separator [: ]
-- k :: v

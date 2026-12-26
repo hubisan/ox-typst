@@ -1,5 +1,0 @@
-#+INCLUDE: "./modus-theme/theme.typ" export typst
-
-* Section 1
-
-Here should be some text
