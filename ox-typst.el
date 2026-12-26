@@ -4,7 +4,7 @@
 
 ;; Author: Jonas Meurer
 ;; Keywords: text, wp, org, typst
-;; URL: https://github.com/jmpunkt/ox-typst
+;; URL: https://github.com/hubisan/ox-typst
 ;; Package-Version: 0.1.0
 ;; Package-Requires: ((emacs "30.1") (org "9.7"))
 
