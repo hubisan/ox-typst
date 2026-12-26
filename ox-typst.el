@@ -51,6 +51,14 @@ Check the documentation of your Typst version for supported arguments."
   :type 'string
   :group 'org-typst-export)
 
+(defcustom org-typst-remove-typst-file nil
+  "Non-nil means delete the Typst file after a successful export to PDF.
+
+If Typst reports an error, the file is kept to be able to look into it.  An
+export to a Typst file is not affected."
+  :type 'boolean
+  :group 'org-typst-export)
+
 (defcustom org-typst-unordered-list-checkbox-rendering 'inline
   "How checkboxes in unordered lists are rendered.
 
@@ -1735,7 +1743,13 @@ Return PDF file name or raise an error if it couldn't be produced."
                                     (format "See %S for details" log-buf-name)
                                     log-buf
                                     nil))
+    (org-typst--remove-typst-file typst-file)
     outfile))
+
+(defun org-typst--remove-typst-file (typst-file)
+  "Delete TYPST-FILE if `org-typst-remove-typst-file' is non-nil."
+  (when (and org-typst-remove-typst-file (file-exists-p typst-file))
+    (delete-file typst-file)))
 
 ;; Auto export
 (defvar-local org-typst--auto-export-process nil
@@ -1753,6 +1767,7 @@ Return PDF file name or raise an error if it couldn't be produced."
   (when (eq (process-status process) 'exit)
     (if (zerop (process-exit-status process))
         (progn
+          (org-typst--remove-typst-file (process-get process 'typst-file))
           (kill-buffer (process-buffer process))
           (message "Typst: PDF updated"))
       (message "Typst: export failed, see buffer %s"
@@ -1778,6 +1793,7 @@ Typst runs in the background."
         (setq org-typst--auto-export-process
               (start-process-shell-command
                "typst" buffer (org-typst--generate-command typst-file)))
+        (process-put org-typst--auto-export-process 'typst-file typst-file)
         (set-process-query-on-exit-flag org-typst--auto-export-process nil)
         (set-process-sentinel org-typst--auto-export-process
                               #'org-typst--auto-export-sentinel)))))
